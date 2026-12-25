@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafbfc">
+  <meta name="description" content="Demo phát hiện xe đi sai làn từ video giao thông bằng YOLO và ByteTrack.">
+  <title>LaneGuard — Phát hiện xe đi sai làn</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+
+  <main id="main" class="app-shell">
+    <h1 class="sr-only">LaneGuard - Phát hiện xe đi sai làn</h1>
+
+    <div class="workspace">
+      <div class="workspace-main">
+        <section class="panel" aria-labelledby="source-title">
+          <div class="panel-head">
+            <h2 id="source-title">Nguồn video</h2>
+          </div>
+
+          <div class="source-actions">
+            <button class="button secondary" id="sample" type="button" disabled>Chạy video mẫu</button>
+          </div>
+
+          <div class="live-block">
+            <div class="live-head">
+              <h3>Camera mẫu</h3>
+              <button class="button ghost small" id="refresh-live" type="button">Kiểm tra lại</button>
+            </div>
+            <ul class="source-list" id="live-sources">
+              <li class="source-empty">Đang tải danh sách nguồn…</li>
+            </ul>
+          </div>
+
+          <form id="job-form" novalidate>
+            <div class="field">
+              <label class="dropzone dropzone-mini" id="dropzone">
+                <input id="video" class="sr-only" name="video" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/x-matroska">
+                <span class="drop-title">Chọn video hoặc kéo thả</span>
+                <span class="drop-hint">MP4, MOV, AVI, MKV, WEBM · tối đa <span id="max-upload">200</span> MB</span>
+                <span class="file-name" id="file-name">Chưa chọn file</span>
+              </label>
+            </div>
+
+            <details class="advanced">
+              <summary>Tùy chọn nâng cao</summary>
+              <div class="advanced-grid">
+                <div class="field">
+                  <label class="label" for="min-frames">Số frame liên tiếp tối thiểu</label>
+                  <input id="min-frames" name="min_frames" type="number" min="3" max="300" step="1" value="10">
+                  <p class="hint">Đủ chuỗi frame mới xác nhận vi phạm.</p>
+                </div>
+                <div class="field">
+                  <label class="label" for="max-frames">Số frame tối đa (0 = không giới hạn)</label>
+                  <input id="max-frames" name="max_frames" type="number" min="0" step="1" value="0">
+                  <p class="hint">Live luôn chạy đến khi bấm Dừng / đóng tab.</p>
+                </div>
+              </div>
+            </details>
+
+            <p class="error" id="form-error" role="alert" hidden></p>
+          </form>
+        </section>
+
+        <section class="panel" id="lanes-panel" aria-labelledby="lanes-title" hidden>
+          <div class="panel-head lane-head lane-head-row">
+            <h2 id="lanes-title">Vẽ làn đường</h2>
+            <div class="lane-toolbar">
+              <div class="actions lane-actions">
+                <button class="button ghost" id="reset-trapezoid" type="button" disabled>Đặt lại</button>
+                <button class="button primary" id="confirm-lanes" type="button" disabled>Xác nhận làn &amp; chạy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lane-editor" id="lane-editor" hidden>
+            <div class="lane-stage" id="lane-stage">
+              <div class="lane-preview" id="lane-preview" aria-hidden="true"></div>
+              <canvas id="lane-canvas" class="lane-canvas" aria-label="Vùng kéo thả các đỉnh và vạch chia làn đường"></canvas>
+            </div>
+          </div>
+          <p class="error" id="lane-error" role="alert" hidden></p>
+        </section>
+      </div>
+
+      <div class="workspace-side">
+        <section class="panel" id="status-panel" aria-labelledby="status-title">
+          <div class="panel-head">
+            <p class="eyebrow" id="status-eyebrow">Sẵn sàng</p>
+            <h2 id="status-title">Chưa có phiên xử lý</h2>
+          </div>
+
+          <div class="progress-block">
+            <div class="progress-meta">
+              <span id="status-message">Chọn nguồn, căn làn, rồi bấm Xác nhận làn &amp; chạy.</span>
+            </div>
+            <progress id="progress-track" max="100" value="0" class="progress-track">0%</progress>
+          </div>
+
+          <p class="frames-only" id="frames-only">Đã xử lý <strong id="frames-count">0</strong> frame.</p>
+          <p class="error" id="job-error" role="alert" hidden></p>
+
+          <div class="actions">
+            <button class="button danger" id="stop-run" type="button" hidden>Dừng</button>
+            <button class="button ghost" id="new-run" type="button" hidden>Chạy phiên mới</button>
+          </div>
+        </section>
+
+        <section class="panel output-panel" id="results" aria-labelledby="output-title">
+          <div class="panel-head output-head">
+            <div>
+              <p class="eyebrow">Kết quả</p>
+              <h2 id="output-title">Vi phạm phát hiện được</h2>
+            </div>
+            <a class="button ghost small" id="download-summary" href="#" download hidden>Tải summary.csv</a>
+          </div>
+
+          <p class="empty-state" id="output-empty">Chưa có kết quả. Vi phạm mới sẽ hiện ở đây.</p>
+
+          <div class="summary-block">
+            <div class="summary-head">
+              <h3>Tóm tắt</h3>
+            </div>
+            <div class="stats" id="summary-stats"></div>
+            <div class="table-wrap">
+              <table class="summary-table">
+                <thead>
+                  <tr>
+                    <th>Track</th>
+                    <th>Loại xe</th>
+                    <th>Frame đầu</th>
+                    <th>Frame cuối</th>
+                    <th>Frame VP</th>
+                    <th>Số lần</th>
+                    <th>Làn đã dùng</th>
+                  </tr>
+                </thead>
+                <tbody id="summary-body"></tbody>
+              </table>
+              <p class="empty-inline" id="summary-empty" hidden>Chưa có track vi phạm.</p>
+            </div>
+          </div>
+
+          <div class="clips-block">
+            <div class="clips-head">
+              <h3>Clip vi phạm</h3>
+            </div>
+            <div class="clip-list" id="clips"></div>
+            <p class="empty-inline" id="clips-empty" hidden>Chưa có clip vi phạm.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
