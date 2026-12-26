@@ -307,6 +307,13 @@ async function startJob(url, options) {
   els.clipsEmpty.hidden = true;
   els.summaryEmpty.hidden = true;
   state.eventKeys = new Set();
+  // Bounded evidence buffer: keep only recent event keys (max 50)
+  if (state.eventKeys.size > 50) {
+    const keys = Array.from(state.eventKeys);
+    // Remove oldest half
+    const toRemove = keys.slice(0, 25);
+    toRemove.forEach(k => state.eventKeys.delete(k));
+  }
   state.job = null;
   resetStatus("Đang tạo job", "Đang gửi dữ liệu lên server…", 0);
   setOutputState("queued");
@@ -336,6 +343,14 @@ async function startJob(url, options) {
 function schedulePoll(delay = 1000) {
   stopPolling();
   state.timer = setTimeout(pollJob, delay);
+  // Ensure we don't poll forever if job gets stuck
+  if (!state.pollTimeout) state.pollTimeout = Date.now() + 300000; // 5p max
+  if (Date.now() - (state.pollStart || Date.now()) > 300000) {
+    setBusy(false);
+    setOutputState("error");
+    showJobError("Quá thời gian chờ polling. Vui lòng thử lại.");
+    return;
+  }
 }
 
 async function pollJob() {
@@ -529,6 +544,13 @@ function resetRun() {
   state.pollErrors = 0;
   state.job = null;
   state.eventKeys = new Set();
+  // Bounded evidence buffer: keep only recent event keys (max 50)
+  if (state.eventKeys.size > 50) {
+    const keys = Array.from(state.eventKeys);
+    // Remove oldest half
+    const toRemove = keys.slice(0, 25);
+    toRemove.forEach(k => state.eventKeys.delete(k));
+  }
   state.selectedSource = null;
   els.statusPanel.hidden = false;
   els.outputEmpty.hidden = false;
@@ -545,6 +567,10 @@ function resetRun() {
   els.summaryBody.replaceChildren();
   els.clipsEmpty.hidden = true;
   els.summaryEmpty.hidden = true;
+  // Clean evidence buffer on cancel
+  state.eventKeys = new Set();
+  state.activeJob = null;
+  state.pollErrors = 0;
   els.framesOnly.hidden = true;
   els.framesCount.textContent = "0";
   els.progressTrack.value = 0;
