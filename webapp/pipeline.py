@@ -568,6 +568,7 @@ def _detect_and_track(
     inference_ms: list[float] = []
     started = time.perf_counter()
 
+    # R1: ROI crop disabled - using original source
     results = model.track(
         source=str(source),
         tracker="bytetrack.yaml",
@@ -1015,6 +1016,21 @@ def run_pipeline(
         total = min(total, int(max_frames))
     if not total:
         total = int(max_frames) if max_frames else 1
+
+    # R2: Nếu là livestream và đã offline, thử chuyển sang recording tự động
+    _try_switch_to_recording = False
+    if is_stream_source(source) and not info.get("frame_count", 0):
+        # Đây có thể là livestream đã kết thúc, kiểm tra xem có recording không
+        from .sources import check_live_status
+        live_check = check_live_status(source)
+        if not live_check.get("live") and live_check.get("available_recording_url"):
+            # Chuyển sang recording URL
+            source = live_check["available_recording_url"]
+            _try_switch_to_recording = True
+            write_progress(
+                job_dir, "tracking", 3,
+                "Livestream offline, chuyển sang video đã đăng"
+            )
 
     write_progress(job_dir, "tracking", 5, "Đang detect + tracking", frame=0)
     resolved_device = pick_device(device)

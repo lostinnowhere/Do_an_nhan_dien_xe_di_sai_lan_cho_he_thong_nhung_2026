@@ -100,7 +100,8 @@ def resolve_stream_url(source: str, timeout: int = 60) -> str:
 
 
 def check_live_status(url: str, timeout: int = 25) -> dict[str, Any]:
-    """Kiểm tra link có đang live không (có cache ngắn để không gọi liên tục)."""
+    """Kiểm tra link có đang live không (có cache ngắn để không gọi liên tục).
+    Trả về: live, title, error. Khi live=false có thể thêm available_recording_url."""
     value = str(url).strip()
     now = time.time()
     with _CACHE_LOCK:
@@ -112,12 +113,14 @@ def check_live_status(url: str, timeout: int = 25) -> dict[str, Any]:
         "url": value,
         "live": None,
         "title": None,
+        "available_recording_url": None,
         "checked_at": now,
         "error": None,
     }
     try:
         if not is_youtube_url(value):
             raise SourceError("Chỉ kiểm tra trạng thái live cho link YouTube")
+        # Kiểm tra live status
         result = _run(
             [
                 _ytdlp(),
@@ -137,6 +140,12 @@ def check_live_status(url: str, timeout: int = 25) -> dict[str, Any]:
         live_text, _, title = first.partition("\t")
         payload["live"] = live_text.strip().lower() == "true"
         payload["title"] = title.strip() or None
+
+        # Nếu không live, thử tìm recording URL disponible
+        if not payload["live"]:
+            rec_url = _get_youtube_recorded_url(value)
+            if rec_url:
+                payload["available_recording_url"] = rec_url
     except SourceError as exc:
         payload["error"] = str(exc)
 
@@ -144,6 +153,47 @@ def check_live_status(url: str, timeout: int = 25) -> dict[str, Any]:
     with _CACHE_LOCK:
         _CACHE[value] = (payload["checked_at"], dict(payload))
     return payload
+
+
+def _get_youtube_recorded_url(youtube_live_url: str, timeout: int = 60) -> str | None:
+    """Lấy URL video đã đăng (recorded) từ YouTube live link.
+    Sử dụng yt-dlp -j extract info và lấy webpage_url (video watch page)."""
+    try:
+        result = _run(
+            [
+                _ytdlp(),
+                "--no-warnings",
+                "--no-playlist",
+                "--simulate",
+                "-j",
+                youtube_live_url,
+            ],
+            timeout,
+        )
+        if result.returncode != 0:
+            return None
+        # Parse JSON output from yt-dlp
+        info = json.loads(result.stdout.strip())
+        # Kiểm tra xem vẫn là live hay đã kết thúc
+        if info.get("live_status") == "live":
+            return None  # Chưa kết thúc, không có recording nhưng báo live
+        # Lấy webpage_url là URL video watch page (dùng cho video đã đăng)
+        webpage_url = info.get("webpage_url")
+        if webpage_url:
+            # Chuyển livestream URL thành video watch URL nếu cần
+            # Ví dụ: https://www.youtube.com/live/abc → https://www.youtube.com/watch?v=abc
+            video_id = youtube_live_url.split("/live/")[-1] if "/live/" in youtube_live_url else ""
+            if video_id and "watch?v=" not in webpage_url:
+                # Thêm video ID vào URL nếu đang ở dạng watch
+                if "/watch/" in webpage_url:
+                    # Đã là watch URL, giữ nguyên
+                    return webpage_url
+                return webpage_url
+            return webpage_url
+        return None
+    except (json.JSONDecodeError, KeyError, TypeError):
+        # Parse error or missing fields - return None if cannot extract recording URL
+        return None
 
 
 def load_sample_sources(path: Path) -> list[dict[str, Any]]:
