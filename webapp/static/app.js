@@ -411,7 +411,8 @@ function statCard(label, value, note) {
 }
 
 function renderStats(metrics) {
-  const fps = metrics.end_to_end_fps ? `${formatNumber(metrics.end_to_end_fps)} FPS` : "—";
+  const rate = metrics.rolling_fps ?? metrics.end_to_end_fps;
+  const fps = rate != null ? `${formatNumber(Number(rate.toFixed(2)))} FPS` : "—";
   const summaryStats = document.getElementById("summary-stats");
   if (!summaryStats) return;
   summaryStats.innerHTML = "";
@@ -419,14 +420,20 @@ function renderStats(metrics) {
     statCard(
       "Đoạn vi phạm",
       formatNumber(metrics.violation_events),
-      `${formatNumber(metrics.violation_tracks)} track`,
+      metrics.decoded_fps != null
+        ? `${formatNumber(metrics.failed_clips)} clip lỗi`
+        : `${formatNumber(metrics.violation_tracks)} track`,
     ),
     statCard(
       "Clip xuất được",
       formatNumber(metrics.clips),
-      `${formatNumber(metrics.violation_frames)} frame vi phạm`,
+      metrics.decoded_fps != null
+        ? `${formatNumber(metrics.dropped_evidence_total)} frame bằng chứng bị mất`
+        : `${formatNumber(metrics.violation_frames)} frame vi phạm`,
     ),
-    statCard("Tốc độ", fps, `${formatDuration(metrics.elapsed_sec)} đã xử lý`),
+    statCard("Tốc độ xử lý", fps, metrics.decoded_fps != null
+      ? `Đọc TB ${formatNumber(Number(metrics.decoded_fps.toFixed(2)))} FPS · Bỏ ${formatNumber(metrics.dropped_inference_total)} frame`
+      : `${formatDuration(metrics.elapsed_sec)} đã xử lý`),
   );
 }
 
@@ -487,6 +494,7 @@ function clipCard(event) {
   const meta = document.createElement("p");
   meta.className = "clip-meta";
   meta.textContent = `Frame ${event.first_frame}–${event.last_frame} · ${formatNumber(event.frames)} frame`;
+  if (event.incomplete) meta.textContent += " · Bằng chứng thiếu frame";
 
   const media = document.createElement("div");
   media.className = "clip-media";
@@ -514,16 +522,35 @@ function renderLive(job) {
   }
 
   const events = Array.isArray(job.events) ? job.events : [];
+  els.clips.querySelectorAll("[data-pending]").forEach(node => node.remove());
   for (const event of events) {
+    if (event.evidence && !event.clip) {
+      const note = document.createElement("p");
+      note.dataset.pending = event.id;
+      const status = event.evidence === "failed" ? "Lỗi lưu clip" : "Đang ghi clip";
+      note.textContent = `#${event.track_id} · ${event.label} · ${status}`;
+      els.clips.prepend(note);
+      continue;
+    }
     if (!event.clip || state.eventKeys.has(event.clip)) continue;
     state.eventKeys.add(event.clip);
     // Kết quả mới chèn lên đầu, kết quả cũ bị đẩy xuống.
     els.clips.prepend(clipCard(event));
   }
 
+  if (job.video?.is_live) {
+    const visible = new Set(events.map(event => event.clip).filter(Boolean));
+    for (const card of els.clips.querySelectorAll("[data-clip]")) {
+      if (!visible.has(card.dataset.clip)) {
+        state.eventKeys.delete(card.dataset.clip);
+        card.remove();
+      }
+    }
+  }
+  const totalViolations = events.length;
   const hasData =
     (job.metrics && Number(job.metrics.frames_processed || 0) > 0) ||
-    events.length > 0 ||
+    totalViolations > 0 ||
     (Array.isArray(job.summary) && job.summary.length > 0);
   if (hasData) els.outputEmpty.hidden = true;
 

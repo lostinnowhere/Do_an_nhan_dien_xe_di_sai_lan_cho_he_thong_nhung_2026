@@ -110,9 +110,7 @@ python scripts/quantize_onnx.py --input models/yolo11n_6c_640.onnx \
 |---|---:|---:|---:|---|
 | `yolo11n_6c.pt` | 640 | 0.539 | 0.364 | PyTorch/CUDA |
 | ONNX FP32 | 640 | 0.526 | 0.355 | |
-| ONNX INT8 | 640 | 0.513 | 0.346 | nhỏ 3.6×, dùng chính |
-
-| ONNX INT8 | 640 | 0.513 | 0.346 | **mặc định (ARM64/FP32 tương thích)** |
+| ONNX INT8 | 640 | 0.513 | 0.346 | nhỏ 3.6×, **mặc định (ARM64/FP32 tương thích)** |
 | ONNX INT8 | 416 | 0.484 | 0.319 | nhanh 1.8×, mất 0.03 mAP50 |
 
 `truck`/`van` còn yếu (thiếu mẫu trong dataset) — xem mục Hạn chế.
@@ -126,6 +124,24 @@ Fine-tune thêm 100 epoch từ model trên (`runs/train_ft.log`) cho bản cải
 | INT8 640 (fine-tune) | 0,534 | 0,357 | — | — |
 
 Web/Docker mặc định dùng bản fine-tune (`WEB_WEIGHTS` đổi được về model gốc `models/yolo11n_6c.pt`). Phương án ft2 (train trên `train+valid`, 50 epoch, mixup 0,1) có MAPE tốt nhất 0,291 (accuracy 70,9%) nhưng mAP50 0,526 và F1 @0,25 0,722 thấp hơn ft1; giữ làm phương án ưu tiên đến xe. Chi tiết các lần chạy trong `results/finetune_comparison.json`.
+
+### T1 — So sánh LR và bổ sung dữ liệu (chỉ chọn trên validation)
+
+Dataset v2 (`data/vehicle-detection-6c-v2`, script `scripts/prepare_dataset.py --extra-manifest`) giữ nguyên ảnh/label valid/test và thêm **900 ảnh traffic-camera MIO-TCD Localization** (CC BY-NC-SA 4.0) chỉ vào train: truck 493→1039 box, van 1871→2285, motorbike 3375→3495. Quy trình chọn/khử gần trùng nằm ở `scripts/import_mio_tcd.py`; manifest + kiểm tra label ở `dataset_manifest.json` / `class_counts.json`.
+
+| Run | Dữ liệu | Optimizer / LR | val mAP50 | val mAP50-95 | F1 @0,25 | MAPE đếm |
+|---|---|---|---:|---:|---:|---:|
+| base (`yolo11n_6c.pt`) | gốc | — | 0,6126 | 0,3997 | 0,7415 | 0,0908 |
+| A | gốc | AdamW 0,001 | 0,6340 | 0,4146 | 0,7526 | 0,1119 |
+| B | v2 | AdamW 0,001 | 0,6391 | 0,4158 | 0,7488 | 0,0591 |
+| C | v2 | AdamW 0,0003 | 0,6394 | 0,4140 | 0,7479 | 0,0707 |
+| ft1 (đang dùng) | gốc | MuSGD 0,01 (auto), 100 epoch | **0,6513** | **0,4269** | **0,7597** | **0,0487** |
+
+Không run T1 nào vượt ft1 trên validation nên **không promote**; giữ `ft1` + INT8 640. Chi tiết val/AP từng lớp/op25: `results/t1_comparison.json`; log và checkpoint: `runs/t1_exp/`.
+
+### Fix3 — fine-tune INT8, ROI theo lane frame và livestream
+
+Xem [bảng kết quả](results/fix3/comparison.md) và [nhật ký thí nghiệm](results/fix3/README.md): recipe, class metrics, SHA-256, log và checkpoint từng phiên bản. Trên validation đã loại trùng, fine-tune D 5 epoch + dynamic INT8 đạt mAP50-95 0,4130 / F1 0,7553 / MAPE 0,0408, so với ft1 INT8 0,4080 / 0,7510 / 0,0601. Kết quả hứa hẹn nhưng chưa có seed lặp/test độc lập nên **chưa promote**. ROI 384×320 đo median 24,17 FPS so với 8,64 FPS full-frame, nhưng dùng điểm dương thủ công nhỏ; ROI vẫn opt-in. Livestream thử 123 giây: 29,49 FPS xử lý trên 30,53 FPS giải mã, queue p95 135 ms; pipeline đánh dấu frame bằng chứng thiếu, chưa xác nhận độ chính xác vi phạm. Xem README Fix3 để biết giới hạn và phép đo.
 
 ## Mô phỏng Raspberry Pi 5
 

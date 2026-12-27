@@ -1,0 +1,777 @@
+{
+  "protocol": {
+    "resampling_unit": "paired validation image; same sampled image indices for all models",
+    "images": 1053,
+    "seed": 20261227,
+    "bootstrap_draws": 20000,
+    "operating_point": "conf 0.25; NMS IoU 0.7; greedy match IoU 0.5",
+    "mape": "macro mean of per-class absolute count error",
+    "delta_sign": "candidate minus reference; negative MAPE is an improvement",
+    "not_estimated": [
+      "mAP confidence intervals",
+      "violation event precision/recall/F1",
+      "domain generalization",
+      "camera live-rate population interval"
+    ]
+  },
+  "validation": {
+    "base_int8": {
+      "precision": {
+        "estimate": 0.75728,
+        "ci95": [
+          0.73895,
+          0.77543
+        ]
+      },
+      "recall": {
+        "estimate": 0.71325,
+        "ci95": [
+          0.69135,
+          0.73472
+        ]
+      },
+      "f1": {
+        "estimate": 0.7346,
+        "ci95": [
+          0.71778,
+          0.75109
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.08058,
+        "ci95": [
+          0.0622,
+          0.1763
+        ]
+      }
+    },
+    "ft1_int8": {
+      "precision": {
+        "estimate": 0.74852,
+        "ci95": [
+          0.73125,
+          0.76571
+        ]
+      },
+      "recall": {
+        "estimate": 0.75322,
+        "ci95": [
+          0.73299,
+          0.77325
+        ]
+      },
+      "f1": {
+        "estimate": 0.75086,
+        "ci95": [
+          0.73578,
+          0.76592
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.06378,
+        "ci95": [
+          0.03958,
+          0.14902
+        ]
+      }
+    },
+    "ft1_fp32": {
+      "precision": {
+        "estimate": 0.76138,
+        "ci95": [
+          0.74428,
+          0.77838
+        ]
+      },
+      "recall": {
+        "estimate": 0.75685,
+        "ci95": [
+          0.73722,
+          0.77642
+        ]
+      },
+      "f1": {
+        "estimate": 0.75911,
+        "ci95": [
+          0.74384,
+          0.77421
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.05106,
+        "ci95": [
+          0.03168,
+          0.13314
+        ]
+      }
+    },
+    "D_int8": {
+      "precision": {
+        "estimate": 0.76019,
+        "ci95": [
+          0.74338,
+          0.77698
+        ]
+      },
+      "recall": {
+        "estimate": 0.7519,
+        "ci95": [
+          0.73206,
+          0.77163
+        ]
+      },
+      "f1": {
+        "estimate": 0.75602,
+        "ci95": [
+          0.7412,
+          0.77099
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.03906,
+        "ci95": [
+          0.03368,
+          0.13533
+        ]
+      }
+    },
+    "D_fp32": {
+      "precision": {
+        "estimate": 0.75732,
+        "ci95": [
+          0.74014,
+          0.77447
+        ]
+      },
+      "recall": {
+        "estimate": 0.76082,
+        "ci95": [
+          0.74157,
+          0.77993
+        ]
+      },
+      "f1": {
+        "estimate": 0.75906,
+        "ci95": [
+          0.74412,
+          0.77386
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.05548,
+        "ci95": [
+          0.03546,
+          0.1402
+        ]
+      }
+    },
+    "E_int8": {
+      "precision": {
+        "estimate": 0.7696,
+        "ci95": [
+          0.75232,
+          0.78718
+        ]
+      },
+      "recall": {
+        "estimate": 0.74595,
+        "ci95": [
+          0.72615,
+          0.76587
+        ]
+      },
+      "f1": {
+        "estimate": 0.75759,
+        "ci95": [
+          0.74218,
+          0.77305
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.05214,
+        "ci95": [
+          0.04039,
+          0.13643
+        ]
+      }
+    },
+    "E_fp32": {
+      "precision": {
+        "estimate": 0.76728,
+        "ci95": [
+          0.75,
+          0.78443
+        ]
+      },
+      "recall": {
+        "estimate": 0.75157,
+        "ci95": [
+          0.73203,
+          0.77103
+        ]
+      },
+      "f1": {
+        "estimate": 0.75935,
+        "ci95": [
+          0.74394,
+          0.77458
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.07083,
+        "ci95": [
+          0.04068,
+          0.14436
+        ]
+      }
+    },
+    "ft1_static17": {
+      "precision": {
+        "estimate": 0.7209,
+        "ci95": [
+          0.7034,
+          0.73859
+        ]
+      },
+      "recall": {
+        "estimate": 0.76115,
+        "ci95": [
+          0.74154,
+          0.7808
+        ]
+      },
+      "f1": {
+        "estimate": 0.74048,
+        "ci95": [
+          0.72499,
+          0.75616
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.10726,
+        "ci95": [
+          0.0674,
+          0.18745
+        ]
+      }
+    },
+    "ft1_mixed": {
+      "precision": {
+        "estimate": 0.76306,
+        "ci95": [
+          0.74596,
+          0.78007
+        ]
+      },
+      "recall": {
+        "estimate": 0.74794,
+        "ci95": [
+          0.72786,
+          0.76796
+        ]
+      },
+      "f1": {
+        "estimate": 0.75542,
+        "ci95": [
+          0.74015,
+          0.77029
+        ]
+      },
+      "mape_macro_classes": {
+        "estimate": 0.06234,
+        "ci95": [
+          0.04223,
+          0.14814
+        ]
+      }
+    }
+  },
+  "paired_differences": {
+    "D_int8-minus-ft1_int8": {
+      "precision": {
+        "median": 0.01165,
+        "ci95": [
+          0.00112,
+          0.02239
+        ],
+        "probability_positive": 0.9845
+      },
+      "recall": {
+        "median": -0.00131,
+        "ci95": [
+          -0.00932,
+          0.00688
+        ],
+        "probability_positive": 0.3612
+      },
+      "f1": {
+        "median": 0.00515,
+        "ci95": [
+          -0.00164,
+          0.01198
+        ],
+        "probability_positive": 0.9326
+      },
+      "mape_macro_classes": {
+        "median": -0.01487,
+        "ci95": [
+          -0.06268,
+          0.05128
+        ],
+        "probability_positive": 0.326
+      }
+    },
+    "E_int8-minus-ft1_int8": {
+      "precision": {
+        "median": 0.02101,
+        "ci95": [
+          0.01016,
+          0.03214
+        ],
+        "probability_positive": 0.9998
+      },
+      "recall": {
+        "median": -0.00716,
+        "ci95": [
+          -0.01531,
+          0.00101
+        ],
+        "probability_positive": 0.0392
+      },
+      "f1": {
+        "median": 0.00676,
+        "ci95": [
+          -0.00012,
+          0.01356
+        ],
+        "probability_positive": 0.9731
+      },
+      "mape_macro_classes": {
+        "median": -0.0086,
+        "ci95": [
+          -0.0753,
+          0.06808
+        ],
+        "probability_positive": 0.4093
+      }
+    },
+    "D_int8-minus-ft1_fp32": {
+      "precision": {
+        "median": -0.00119,
+        "ci95": [
+          -0.01146,
+          0.00899
+        ],
+        "probability_positive": 0.4087
+      },
+      "recall": {
+        "median": -0.00485,
+        "ci95": [
+          -0.01337,
+          0.00339
+        ],
+        "probability_positive": 0.1132
+      },
+      "f1": {
+        "median": -0.00307,
+        "ci95": [
+          -0.00993,
+          0.0037
+        ],
+        "probability_positive": 0.1873
+      },
+      "mape_macro_classes": {
+        "median": 0.00139,
+        "ci95": [
+          -0.0478,
+          0.05701
+        ],
+        "probability_positive": 0.52
+      }
+    },
+    "ft1_mixed-minus-ft1_int8": {
+      "precision": {
+        "median": 0.01454,
+        "ci95": [
+          0.00802,
+          0.0212
+        ],
+        "probability_positive": 1.0
+      },
+      "recall": {
+        "median": -0.00529,
+        "ci95": [
+          -0.01,
+          -0.00066
+        ],
+        "probability_positive": 0.0102
+      },
+      "f1": {
+        "median": 0.00455,
+        "ci95": [
+          0.00021,
+          0.0089
+        ],
+        "probability_positive": 0.9797
+      },
+      "mape_macro_classes": {
+        "median": 0.00057,
+        "ci95": [
+          -0.03611,
+          0.03922
+        ],
+        "probability_positive": 0.5113
+      }
+    }
+  },
+  "roi_manual_positive_probes": {
+    "runs/t2_exp/paired/full640_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired/crop640_1": {
+      "hits": 18,
+      "n": 27,
+      "rate": 0.6667,
+      "clopper_pearson95": [
+        0.4604,
+        0.8348
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired/crop416_1": {
+      "hits": 18,
+      "n": 27,
+      "rate": 0.6667,
+      "clopper_pearson95": [
+        0.4604,
+        0.8348
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired/crop384x352_1": {
+      "hits": 17,
+      "n": 27,
+      "rate": 0.6296,
+      "clopper_pearson95": [
+        0.4237,
+        0.806
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired/crop384x320_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired/crop416x352_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired/wide384x320_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/full640_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop640_1": {
+      "hits": 18,
+      "n": 27,
+      "rate": 0.6667,
+      "clopper_pearson95": [
+        0.4604,
+        0.8348
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop416_1": {
+      "hits": 18,
+      "n": 27,
+      "rate": 0.6667,
+      "clopper_pearson95": [
+        0.4604,
+        0.8348
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop384x352_1": {
+      "hits": 17,
+      "n": 27,
+      "rate": 0.6296,
+      "clopper_pearson95": [
+        0.4237,
+        0.806
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop384x320_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop416x352_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/wide384x320_1": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/wide384x320_2": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop416x352_2": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop384x320_2": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop384x352_2": {
+      "hits": 17,
+      "n": 27,
+      "rate": 0.6296,
+      "clopper_pearson95": [
+        0.4237,
+        0.806
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop416_2": {
+      "hits": 18,
+      "n": 27,
+      "rate": 0.6667,
+      "clopper_pearson95": [
+        0.4604,
+        0.8348
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/crop640_2": {
+      "hits": 18,
+      "n": 27,
+      "rate": 0.6667,
+      "clopper_pearson95": [
+        0.4604,
+        0.8348
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    },
+    "runs/t2_exp/paired_repeat/full640_2": {
+      "hits": 19,
+      "n": 27,
+      "rate": 0.7037,
+      "clopper_pearson95": [
+        0.4982,
+        0.8625
+      ],
+      "interpretation": "probe recall only; selected positive points, not random sample"
+    }
+  },
+  "roi_fps_repeated_runs": {
+    "full640": {
+      "n": 3,
+      "track_fps": [
+        9.077,
+        7.153,
+        9.816
+      ],
+      "e2e_fps": [
+        8.639,
+        6.815,
+        9.637
+      ],
+      "e2e_range": [
+        6.815,
+        9.637
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    },
+    "crop640": {
+      "n": 3,
+      "track_fps": [
+        9.61,
+        9.59,
+        10.043
+      ],
+      "e2e_fps": [
+        9.372,
+        9.194,
+        9.846
+      ],
+      "e2e_range": [
+        9.194,
+        9.846
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    },
+    "crop416": {
+      "n": 3,
+      "track_fps": [
+        20.956,
+        22.966,
+        20.054
+      ],
+      "e2e_fps": [
+        19.633,
+        21.727,
+        18.999
+      ],
+      "e2e_range": [
+        18.999,
+        21.727
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    },
+    "crop384x352": {
+      "n": 3,
+      "track_fps": [
+        25.202,
+        27.18,
+        23.977
+      ],
+      "e2e_fps": [
+        23.879,
+        24.53,
+        22.641
+      ],
+      "e2e_range": [
+        22.641,
+        24.53
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    },
+    "crop384x320": {
+      "n": 3,
+      "track_fps": [
+        26.839,
+        24.502,
+        25.601
+      ],
+      "e2e_fps": [
+        24.175,
+        22.776,
+        24.167
+      ],
+      "e2e_range": [
+        22.776,
+        24.175
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    },
+    "crop416x352": {
+      "n": 3,
+      "track_fps": [
+        20.913,
+        21.846,
+        22.263
+      ],
+      "e2e_fps": [
+        19.204,
+        20.773,
+        20.921
+      ],
+      "e2e_range": [
+        19.204,
+        20.921
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    },
+    "wide384x320": {
+      "n": 3,
+      "track_fps": [
+        14.215,
+        25.115,
+        24.018
+      ],
+      "e2e_fps": [
+        13.889,
+        23.752,
+        23.034
+      ],
+      "e2e_range": [
+        13.889,
+        23.752
+      ],
+      "note": "3 runs; min/max reported, not a population confidence interval"
+    }
+  },
+  "live_single_windows": {
+    "camera_hls": {
+      "processed_fps": 29.494,
+      "decoded_fps": 30.531,
+      "internal_queue_p95_ms": 135.119,
+      "n_windows": 1,
+      "ci95": null,
+      "note": "one 123 s session; not a confidence interval"
+    }
+  }
+}

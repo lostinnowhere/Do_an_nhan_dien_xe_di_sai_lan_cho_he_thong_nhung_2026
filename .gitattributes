@@ -1,0 +1,6 @@
+*.onnx binary
+*.pt binary
+*.mp4 binary
+*.docx binary
+*.pptx binary
+*.csv text eol=lf

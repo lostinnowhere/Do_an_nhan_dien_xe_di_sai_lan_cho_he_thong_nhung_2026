@@ -1,0 +1,27 @@
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/hoang/.local/lib/python3.14/site-packages/torch/multiprocessing/reductions.py", line 618, in reduce_storage
+    fd, size = storage._share_fd_cpu_()
+               ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/hoang/.local/lib/python3.14/site-packages/torch/storage.py", line 458, in wrapper
+    return fn(self, *args, **kwargs)
+  File "/home/hoang/.local/lib/python3.14/site-packages/torch/storage.py", line 536, in _share_fd_cpu_
+    return super()._share_fd_cpu_(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+RuntimeError: unable to allocate shared memory(shm) for file </torch_382307_3202357614_0>: Cannot allocate memory (12)
+when serializing tuple item 0
+when serializing torch.storage.TypedStorage reconstructor arguments
+when serializing torch.storage.TypedStorage object
+when serializing tuple item 1
+when serializing torch.Tensor reconstructor arguments
+when serializing torch.Tensor object
+when serializing dict item 'buffer'
+when serializing ultralytics.data.base.BaseDataset._ImageCache state
+when serializing ultralytics.data.base.BaseDataset._ImageCache object
+when serializing dict item 'ims'
+when serializing ultralytics.data.dataset.YOLODataset state
+when serializing ultralytics.data.dataset.YOLODataset object
+when serializing list item 0
+when serializing tuple item 1
+when serializing dict item '_args'
+when serializing multiprocessing.context.Process state
+when serializing multiprocessing.context.Process object

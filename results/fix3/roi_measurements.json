@@ -1,0 +1,3083 @@
+[
+  {
+    "rep": 1,
+    "name": "full640",
+    "path": "runs/t2_exp/paired/full640_1",
+    "model": "yolo11n_6c_ft_int8_640.onnx",
+    "sha256": "44e09ab4d45a7dfa1c7e7a4e299649e13e85f1c9468306d32c7d95ac6a0b1aae",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      0,
+      0,
+      640,
+      360
+    ],
+    "padding": null,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 4.24962820699875,
+    "stage_mean_ms": {
+      "preprocess": 1.3559037290290603,
+      "inference": 105.66759822072959,
+      "postprocess": 0.658794054446102,
+      "tracking": 0.7293691578474076,
+      "decode": 1.3895089566567702,
+      "frame": 110.1651688645104
+    },
+    "frame_p50_ms": 109.41468199962401,
+    "frame_p95_ms": 125.56363775001955,
+    "track_fps": 9.077136322462826,
+    "rules_s": 0.3406812089997402,
+    "clips_s": 1.58378682500188,
+    "total_s": 85.19047398000112,
+    "e2e_fps": 8.63946361153924,
+    "events": [
+      {
+        "track_id": 134,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 536,
+        "frames": 43,
+        "label": "",
+        "clip": "id_134_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_134_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 155,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 564,
+        "last_frame": 593,
+        "frames": 30,
+        "label": "",
+        "clip": "id_155_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_155_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 175,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_175_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_175_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 244,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_244_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_244_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 30,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "crop640",
+    "path": "runs/t2_exp/paired/crop640_1",
+    "model": "yolo11n_6c_ft_int8_640.onnx",
+    "sha256": "44e09ab4d45a7dfa1c7e7a4e299649e13e85f1c9468306d32c7d95ac6a0b1aae",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 2.623065117997612,
+    "stage_mean_ms": {
+      "preprocess": 1.6474572345977418,
+      "inference": 99.59088920798081,
+      "postprocess": 0.6281491844029463,
+      "tracking": 0.6621104819704512,
+      "decode": 1.1816118965868032,
+      "frame": 104.05254568430989
+    },
+    "frame_p50_ms": 101.43756949946692,
+    "frame_p95_ms": 128.33161350044975,
+    "track_fps": 9.610385290607102,
+    "rules_s": 0.07397201800267794,
+    "clips_s": 1.3300326469980064,
+    "total_s": 78.53022357399823,
+    "e2e_fps": 9.37218775783154,
+    "events": [
+      {
+        "track_id": 7,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 17,
+        "last_frame": 38,
+        "frames": 22,
+        "label": "",
+        "clip": "id_7_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_7_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 82,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 310,
+        "last_frame": 322,
+        "frames": 13,
+        "label": "",
+        "clip": "id_82_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_82_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 131,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 536,
+        "frames": 38,
+        "label": "",
+        "clip": "id_131_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_131_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 149,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 569,
+        "last_frame": 592,
+        "frames": 24,
+        "label": "",
+        "clip": "id_149_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_149_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 171,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 586,
+        "last_frame": 596,
+        "frames": 11,
+        "label": "",
+        "clip": "id_171_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_171_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 171,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 620,
+        "last_frame": 640,
+        "frames": 21,
+        "label": "",
+        "clip": "id_171_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_171_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 198,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 660,
+        "frames": 10,
+        "label": "",
+        "clip": "id_198_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_198_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 245,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_245_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_245_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 32,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "crop416",
+    "path": "runs/t2_exp/paired/crop416_1",
+    "model": "yolo11n_6c_ft_int8_416.onnx",
+    "sha256": "c15be0b3cd92b9f3cc4fc08278ccaccc98c6714f71b253af4cc7e4b4bcbcdc9f",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.3849528099999588,
+    "stage_mean_ms": {
+      "preprocess": 0.804187569893814,
+      "inference": 44.50244441349693,
+      "postprocess": 0.6127385013924496,
+      "tracking": 0.6628355264671256,
+      "decode": 0.7917721829862937,
+      "frame": 47.71640295953986
+    },
+    "frame_p50_ms": 46.44713899870112,
+    "frame_p95_ms": 54.84205525044672,
+    "track_fps": 20.956461995281384,
+    "rules_s": 0.04203709200010053,
+    "clips_s": 1.8941469189994677,
+    "total_s": 37.48751338299917,
+    "e2e_fps": 19.63320406132301,
+    "events": [
+      {
+        "track_id": 3,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 1,
+        "last_frame": 276,
+        "frames": 276,
+        "label": "",
+        "clip": "id_3_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_3_car_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 3,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 485,
+        "last_frame": 500,
+        "frames": 16,
+        "label": "",
+        "clip": "id_3_car_wrong_lane_event2.mp4",
+        "thumbnail": "id_3_car_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 8,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 18,
+        "last_frame": 34,
+        "frames": 17,
+        "label": "",
+        "clip": "id_8_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_8_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 109,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 536,
+        "frames": 43,
+        "label": "",
+        "clip": "id_109_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_109_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 146,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 566,
+        "last_frame": 583,
+        "frames": 18,
+        "label": "",
+        "clip": "id_146_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_146_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 146,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 585,
+        "last_frame": 604,
+        "frames": 20,
+        "label": "",
+        "clip": "id_146_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_146_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 159,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 586,
+        "last_frame": 596,
+        "frames": 11,
+        "label": "",
+        "clip": "id_159_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_159_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 183,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 619,
+        "last_frame": 635,
+        "frames": 17,
+        "label": "",
+        "clip": "id_183_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_183_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 242,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_242_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_242_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 39,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "crop384x352",
+    "path": "runs/t2_exp/paired/crop384x352_1",
+    "model": "ft1_int8_384x352.onnx",
+    "sha256": "f7c0362a693b220652bee3ef6860b7488edc70803a5fc5fbd13257572c881c5e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      352
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 0.9268192849995103,
+    "stage_mean_ms": {
+      "preprocess": 0.6731596340817726,
+      "inference": 36.54152189813547,
+      "postprocess": 0.5710870782067048,
+      "tracking": 0.6001250265287212,
+      "decode": 0.9638567095542425,
+      "frame": 39.677604025134656
+    },
+    "frame_p50_ms": 38.85449399967911,
+    "frame_p95_ms": 45.02571150078438,
+    "track_fps": 25.202150418903656,
+    "rules_s": 0.03927809499873547,
+    "clips_s": 1.4459112510012346,
+    "total_s": 30.822585846999573,
+    "e2e_fps": 23.87859356296175,
+    "events": [
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 1,
+        "last_frame": 46,
+        "frames": 46,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 62,
+        "last_frame": 276,
+        "frames": 215,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event2.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 3,
+        "first_frame": 486,
+        "last_frame": 496,
+        "frames": 11,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event3.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event3.jpg"
+      },
+      {
+        "track_id": 101,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 498,
+        "last_frame": 536,
+        "frames": 39,
+        "label": "",
+        "clip": "id_101_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_101_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 134,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 569,
+        "last_frame": 581,
+        "frames": 13,
+        "label": "",
+        "clip": "id_134_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_134_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 227,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_227_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_227_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 33,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "crop384x320",
+    "path": "runs/t2_exp/paired/crop384x320_1",
+    "model": "ft1_int8_384x320.onnx",
+    "sha256": "2bb7a384dbf3ee3ffdc99819bb63fefb6cac7af44474f7827a68622555267f6e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      320
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 0.8525304180002422,
+    "stage_mean_ms": {
+      "preprocess": 0.6189761549532258,
+      "inference": 33.98295387013193,
+      "postprocess": 0.5765873198043415,
+      "tracking": 0.6208801983197008,
+      "decode": 1.130256821319024,
+      "frame": 37.2572178380908
+    },
+    "frame_p50_ms": 36.10549250151962,
+    "frame_p95_ms": 43.391957249696134,
+    "track_fps": 26.839319115484074,
+    "rules_s": 0.15092270500099403,
+    "clips_s": 2.653181551999296,
+    "total_s": 30.444204103998345,
+    "e2e_fps": 24.1753733316792,
+    "events": [
+      {
+        "track_id": 8,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 17,
+        "last_frame": 34,
+        "frames": 18,
+        "label": "",
+        "clip": "id_8_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_8_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 69,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 310,
+        "last_frame": 325,
+        "frames": 16,
+        "label": "",
+        "clip": "id_69_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_69_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 115,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 531,
+        "frames": 38,
+        "label": "",
+        "clip": "id_115_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_115_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 144,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 562,
+        "last_frame": 585,
+        "frames": 24,
+        "label": "",
+        "clip": "id_144_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_144_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 144,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 604,
+        "last_frame": 613,
+        "frames": 10,
+        "label": "",
+        "clip": "id_144_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_144_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 162,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 595,
+        "frames": 11,
+        "label": "",
+        "clip": "id_162_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_162_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 162,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 619,
+        "last_frame": 638,
+        "frames": 20,
+        "label": "",
+        "clip": "id_162_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_162_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 202,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 662,
+        "frames": 12,
+        "label": "",
+        "clip": "id_202_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_202_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 256,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_256_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_256_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 30,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "crop416x352",
+    "path": "runs/t2_exp/paired/crop416x352_1",
+    "model": "ft1_int8_416x352.onnx",
+    "sha256": "62a8a02eeec07007a717bf76c252bdfca32c0014d34afd8e9119d720c9dc6479",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      416,
+      352
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.0853217000003497,
+    "stage_mean_ms": {
+      "preprocess": 0.7793009007954368,
+      "inference": 43.674140831110854,
+      "postprocess": 0.7556968142801467,
+      "tracking": 0.718936959531182,
+      "decode": 1.523927343558618,
+      "frame": 47.81435205999179
+    },
+    "frame_p50_ms": 45.498428500650334,
+    "frame_p95_ms": 57.498223750371835,
+    "track_fps": 20.913484372943554,
+    "rules_s": 0.1796303330011142,
+    "clips_s": 2.4806542199985415,
+    "total_s": 38.32513334399846,
+    "e2e_fps": 19.20410800384741,
+    "events": [
+      {
+        "track_id": 6,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 33,
+        "last_frame": 43,
+        "frames": 11,
+        "label": "",
+        "clip": "id_6_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_6_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 148,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 509,
+        "frames": 11,
+        "label": "",
+        "clip": "id_148_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_148_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 148,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 511,
+        "last_frame": 536,
+        "frames": 26,
+        "label": "",
+        "clip": "id_148_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_148_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 189,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 565,
+        "last_frame": 587,
+        "frames": 23,
+        "label": "",
+        "clip": "id_189_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_189_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 189,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 592,
+        "last_frame": 604,
+        "frames": 13,
+        "label": "",
+        "clip": "id_189_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_189_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 200,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_200_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_200_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 219,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 618,
+        "last_frame": 639,
+        "frames": 22,
+        "label": "",
+        "clip": "id_219_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_219_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 229,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 666,
+        "frames": 16,
+        "label": "",
+        "clip": "id_229_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_229_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 229,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 677,
+        "last_frame": 695,
+        "frames": 19,
+        "label": "",
+        "clip": "id_229_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_229_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 274,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_274_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_274_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 36,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "wide384x320",
+    "path": "runs/t2_exp/paired/wide384x320_1",
+    "model": "ft1_int8_384x320.onnx",
+    "sha256": "2bb7a384dbf3ee3ffdc99819bb63fefb6cac7af44474f7827a68622555267f6e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      320
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      250,
+      11,
+      617,
+      360
+    ],
+    "padding": 0.1,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.1118143329986196,
+    "stage_mean_ms": {
+      "preprocess": 0.9516118338750497,
+      "inference": 65.94060241903146,
+      "postprocess": 0.8397539178640829,
+      "tracking": 0.9372206912801163,
+      "decode": 1.2428610920141074,
+      "frame": 70.34435541338007
+    },
+    "frame_p50_ms": 67.40106950019253,
+    "frame_p95_ms": 105.35015725145058,
+    "track_fps": 14.215386131800111,
+    "rules_s": 0.2540058950035018,
+    "clips_s": 1.0770120759989368,
+    "total_s": 52.99157113899855,
+    "e2e_fps": 13.889001291723337,
+    "events": [
+      {
+        "track_id": 139,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 535,
+        "frames": 37,
+        "label": "",
+        "clip": "id_139_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_139_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 160,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 562,
+        "last_frame": 583,
+        "frames": 22,
+        "label": "",
+        "clip": "id_160_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_160_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 180,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_180_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_180_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 271,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_271_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_271_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 33,
+    "peak_rss_kib_process": 880348
+  },
+  {
+    "rep": 1,
+    "name": "full640",
+    "path": "runs/t2_exp/paired_repeat/full640_1",
+    "model": "yolo11n_6c_ft_int8_640.onnx",
+    "sha256": "44e09ab4d45a7dfa1c7e7a4e299649e13e85f1c9468306d32c7d95ac6a0b1aae",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      0,
+      0,
+      640,
+      360
+    ],
+    "padding": null,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 6.391790298999695,
+    "stage_mean_ms": {
+      "preprocess": 1.6329701480653407,
+      "inference": 134.21965212974456,
+      "postprocess": 0.8215814328985939,
+      "tracking": 0.9181258200081495,
+      "decode": 1.7450224846907483,
+      "frame": 139.79284322473512
+    },
+    "frame_p50_ms": 137.90999800039572,
+    "frame_p95_ms": 166.4654514988797,
+    "track_fps": 7.153342630517967,
+    "rules_s": 0.10421265199693153,
+    "clips_s": 1.1571976780032855,
+    "total_s": 107.99026075000438,
+    "e2e_fps": 6.815429418249368,
+    "events": [
+      {
+        "track_id": 134,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 536,
+        "frames": 43,
+        "label": "",
+        "clip": "id_134_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_134_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 155,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 564,
+        "last_frame": 593,
+        "frames": 30,
+        "label": "",
+        "clip": "id_155_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_155_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 175,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_175_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_175_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 244,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_244_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_244_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 30,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 1,
+    "name": "crop640",
+    "path": "runs/t2_exp/paired_repeat/crop640_1",
+    "model": "yolo11n_6c_ft_int8_640.onnx",
+    "sha256": "44e09ab4d45a7dfa1c7e7a4e299649e13e85f1c9468306d32c7d95ac6a0b1aae",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 3.1503268249944085,
+    "stage_mean_ms": {
+      "preprocess": 1.6363418130034986,
+      "inference": 99.26465781693639,
+      "postprocess": 0.6343597905668391,
+      "tracking": 0.6664903770258953,
+      "decode": 1.7264392038531844,
+      "frame": 104.27716742729422
+    },
+    "frame_p50_ms": 100.59216050285613,
+    "frame_p95_ms": 126.20291324856225,
+    "track_fps": 9.589689714556123,
+    "rules_s": 0.1631078360005631,
+    "clips_s": 1.7957447430017055,
+    "total_s": 80.04920934799884,
+    "e2e_fps": 9.194344403832632,
+    "events": [
+      {
+        "track_id": 7,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 17,
+        "last_frame": 38,
+        "frames": 22,
+        "label": "",
+        "clip": "id_7_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_7_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 82,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 310,
+        "last_frame": 322,
+        "frames": 13,
+        "label": "",
+        "clip": "id_82_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_82_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 131,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 536,
+        "frames": 38,
+        "label": "",
+        "clip": "id_131_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_131_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 149,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 569,
+        "last_frame": 592,
+        "frames": 24,
+        "label": "",
+        "clip": "id_149_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_149_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 171,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 586,
+        "last_frame": 596,
+        "frames": 11,
+        "label": "",
+        "clip": "id_171_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_171_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 171,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 620,
+        "last_frame": 640,
+        "frames": 21,
+        "label": "",
+        "clip": "id_171_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_171_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 198,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 660,
+        "frames": 10,
+        "label": "",
+        "clip": "id_198_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_198_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 245,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_245_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_245_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 32,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 1,
+    "name": "crop416",
+    "path": "runs/t2_exp/paired_repeat/crop416_1",
+    "model": "yolo11n_6c_ft_int8_416.onnx",
+    "sha256": "c15be0b3cd92b9f3cc4fc08278ccaccc98c6714f71b253af4cc7e4b4bcbcdc9f",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 0.9594189759955043,
+    "stage_mean_ms": {
+      "preprocess": 0.7464317862606509,
+      "inference": 40.38177120933066,
+      "postprocess": 0.6601591507835781,
+      "tracking": 0.6121526409144443,
+      "decode": 0.8325389023396601,
+      "frame": 43.54139017315556
+    },
+    "frame_p50_ms": 42.91366349934833,
+    "frame_p95_ms": 47.43888325174339,
+    "track_fps": 22.96588698598996,
+    "rules_s": 0.04174008499830961,
+    "clips_s": 1.6960933930022293,
+    "total_s": 33.87426147599763,
+    "e2e_fps": 21.727410958361688,
+    "events": [
+      {
+        "track_id": 3,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 1,
+        "last_frame": 276,
+        "frames": 276,
+        "label": "",
+        "clip": "id_3_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_3_car_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 3,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 485,
+        "last_frame": 500,
+        "frames": 16,
+        "label": "",
+        "clip": "id_3_car_wrong_lane_event2.mp4",
+        "thumbnail": "id_3_car_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 8,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 18,
+        "last_frame": 34,
+        "frames": 17,
+        "label": "",
+        "clip": "id_8_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_8_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 109,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 536,
+        "frames": 43,
+        "label": "",
+        "clip": "id_109_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_109_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 146,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 566,
+        "last_frame": 583,
+        "frames": 18,
+        "label": "",
+        "clip": "id_146_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_146_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 146,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 585,
+        "last_frame": 604,
+        "frames": 20,
+        "label": "",
+        "clip": "id_146_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_146_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 159,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 586,
+        "last_frame": 596,
+        "frames": 11,
+        "label": "",
+        "clip": "id_159_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_159_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 183,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 619,
+        "last_frame": 635,
+        "frames": 17,
+        "label": "",
+        "clip": "id_183_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_183_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 242,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_242_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_242_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 39,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 1,
+    "name": "crop384x352",
+    "path": "runs/t2_exp/paired_repeat/crop384x352_1",
+    "model": "ft1_int8_384x352.onnx",
+    "sha256": "f7c0362a693b220652bee3ef6860b7488edc70803a5fc5fbd13257572c881c5e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      352
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 0.7689758100023028,
+    "stage_mean_ms": {
+      "preprocess": 0.6427289176547436,
+      "inference": 33.41527376545469,
+      "postprocess": 0.5583313643265231,
+      "tracking": 0.576916920465782,
+      "decode": 1.2837129704862822,
+      "frame": 36.79049597492686
+    },
+    "frame_p50_ms": 35.179084003175376,
+    "frame_p95_ms": 43.99540275153413,
+    "track_fps": 27.179808925084288,
+    "rules_s": 0.2606862579996232,
+    "clips_s": 2.4802828169995337,
+    "total_s": 30.004551544996502,
+    "e2e_fps": 24.529611745613103,
+    "events": [
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 1,
+        "last_frame": 46,
+        "frames": 46,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 62,
+        "last_frame": 276,
+        "frames": 215,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event2.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 3,
+        "first_frame": 486,
+        "last_frame": 496,
+        "frames": 11,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event3.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event3.jpg"
+      },
+      {
+        "track_id": 101,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 498,
+        "last_frame": 536,
+        "frames": 39,
+        "label": "",
+        "clip": "id_101_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_101_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 134,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 569,
+        "last_frame": 581,
+        "frames": 13,
+        "label": "",
+        "clip": "id_134_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_134_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 227,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_227_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_227_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 33,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 1,
+    "name": "crop384x320",
+    "path": "runs/t2_exp/paired_repeat/crop384x320_1",
+    "model": "ft1_int8_384x320.onnx",
+    "sha256": "2bb7a384dbf3ee3ffdc99819bb63fefb6cac7af44474f7827a68622555267f6e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      320
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.3353579030008405,
+    "stage_mean_ms": {
+      "preprocess": 0.6972806046412173,
+      "inference": 36.8986883059332,
+      "postprocess": 0.6468742331844369,
+      "tracking": 0.7019421005049719,
+      "decode": 1.4968780406640014,
+      "frame": 40.81116544124872
+    },
+    "frame_p50_ms": 37.47645649855258,
+    "frame_p95_ms": 52.43843125026615,
+    "track_fps": 24.502082818133186,
+    "rules_s": 0.16502203600248322,
+    "clips_s": 1.4140594700002111,
+    "total_s": 32.314219129002595,
+    "e2e_fps": 22.77635108748231,
+    "events": [
+      {
+        "track_id": 8,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 17,
+        "last_frame": 34,
+        "frames": 18,
+        "label": "",
+        "clip": "id_8_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_8_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 69,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 310,
+        "last_frame": 325,
+        "frames": 16,
+        "label": "",
+        "clip": "id_69_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_69_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 115,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 531,
+        "frames": 38,
+        "label": "",
+        "clip": "id_115_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_115_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 144,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 562,
+        "last_frame": 585,
+        "frames": 24,
+        "label": "",
+        "clip": "id_144_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_144_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 144,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 604,
+        "last_frame": 613,
+        "frames": 10,
+        "label": "",
+        "clip": "id_144_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_144_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 162,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 595,
+        "frames": 11,
+        "label": "",
+        "clip": "id_162_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_162_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 162,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 619,
+        "last_frame": 638,
+        "frames": 20,
+        "label": "",
+        "clip": "id_162_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_162_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 202,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 662,
+        "frames": 12,
+        "label": "",
+        "clip": "id_202_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_202_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 256,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_256_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_256_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 30,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 1,
+    "name": "crop416x352",
+    "path": "runs/t2_exp/paired_repeat/crop416x352_1",
+    "model": "ft1_int8_416x352.onnx",
+    "sha256": "62a8a02eeec07007a717bf76c252bdfca32c0014d34afd8e9119d720c9dc6479",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      416,
+      352
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.1589476110020769,
+    "stage_mean_ms": {
+      "preprocess": 0.7801634412682902,
+      "inference": 42.31701281434917,
+      "postprocess": 0.7133488113989153,
+      "tracking": 0.7005470656851136,
+      "decode": 0.9051362025955862,
+      "frame": 45.77244693706366
+    },
+    "frame_p50_ms": 43.35245649781427,
+    "frame_p95_ms": 58.33530674681242,
+    "track_fps": 21.846412016744296,
+    "rules_s": 0.04750569199677557,
+    "clips_s": 1.449161175005429,
+    "total_s": 35.43019023700617,
+    "e2e_fps": 20.773244373699743,
+    "events": [
+      {
+        "track_id": 6,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 33,
+        "last_frame": 43,
+        "frames": 11,
+        "label": "",
+        "clip": "id_6_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_6_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 148,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 509,
+        "frames": 11,
+        "label": "",
+        "clip": "id_148_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_148_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 148,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 511,
+        "last_frame": 536,
+        "frames": 26,
+        "label": "",
+        "clip": "id_148_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_148_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 189,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 565,
+        "last_frame": 587,
+        "frames": 23,
+        "label": "",
+        "clip": "id_189_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_189_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 189,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 592,
+        "last_frame": 604,
+        "frames": 13,
+        "label": "",
+        "clip": "id_189_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_189_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 200,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_200_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_200_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 219,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 618,
+        "last_frame": 639,
+        "frames": 22,
+        "label": "",
+        "clip": "id_219_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_219_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 229,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 666,
+        "frames": 16,
+        "label": "",
+        "clip": "id_229_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_229_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 229,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 677,
+        "last_frame": 695,
+        "frames": 19,
+        "label": "",
+        "clip": "id_229_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_229_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 274,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_274_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_274_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 36,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 1,
+    "name": "wide384x320",
+    "path": "runs/t2_exp/paired_repeat/wide384x320_1",
+    "model": "ft1_int8_384x320.onnx",
+    "sha256": "2bb7a384dbf3ee3ffdc99819bb63fefb6cac7af44474f7827a68622555267f6e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      320
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      250,
+      11,
+      617,
+      360
+    ],
+    "padding": 0.1,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 0.9252842620044248,
+    "stage_mean_ms": {
+      "preprocess": 0.6629935827091766,
+      "inference": 36.057449886783864,
+      "postprocess": 0.6438592307498177,
+      "tracking": 0.6912622824194191,
+      "decode": 1.4061715668625836,
+      "frame": 39.81515674165456
+    },
+    "frame_p50_ms": 37.59834550146479,
+    "frame_p95_ms": 50.69274149900593,
+    "track_fps": 25.115059732771794,
+    "rules_s": 0.12122096899838652,
+    "clips_s": 1.416644571996585,
+    "total_s": 30.987203083997883,
+    "e2e_fps": 23.75174029114225,
+    "events": [
+      {
+        "track_id": 139,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 535,
+        "frames": 37,
+        "label": "",
+        "clip": "id_139_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_139_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 160,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 562,
+        "last_frame": 583,
+        "frames": 22,
+        "label": "",
+        "clip": "id_160_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_160_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 180,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_180_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_180_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 271,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_271_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_271_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 33,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "wide384x320",
+    "path": "runs/t2_exp/paired_repeat/wide384x320_2",
+    "model": "ft1_int8_384x320.onnx",
+    "sha256": "2bb7a384dbf3ee3ffdc99819bb63fefb6cac7af44474f7827a68622555267f6e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      320
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      250,
+      11,
+      617,
+      360
+    ],
+    "padding": 0.1,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.3150493330031168,
+    "stage_mean_ms": {
+      "preprocess": 0.7100941103145899,
+      "inference": 37.97345271775853,
+      "postprocess": 0.6739804761939684,
+      "tracking": 0.7906188198099272,
+      "decode": 1.095333247332604,
+      "frame": 41.63400016772378
+    },
+    "frame_p50_ms": 40.150032997189555,
+    "frame_p95_ms": 52.00263100232405,
+    "track_fps": 24.017845992723277,
+    "rules_s": 0.06864744600170525,
+    "clips_s": 0.7565952779987128,
+    "total_s": 31.952316571005213,
+    "e2e_fps": 23.034323610447554,
+    "events": [
+      {
+        "track_id": 139,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 535,
+        "frames": 37,
+        "label": "",
+        "clip": "id_139_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_139_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 160,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 562,
+        "last_frame": 583,
+        "frames": 22,
+        "label": "",
+        "clip": "id_160_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_160_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 180,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_180_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_180_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 271,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_271_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_271_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 33,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "crop416x352",
+    "path": "runs/t2_exp/paired_repeat/crop416x352_2",
+    "model": "ft1_int8_416x352.onnx",
+    "sha256": "62a8a02eeec07007a717bf76c252bdfca32c0014d34afd8e9119d720c9dc6479",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      416,
+      352
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.4125501600065036,
+    "stage_mean_ms": {
+      "preprocess": 0.7526285447478301,
+      "inference": 40.94699439513803,
+      "postprocess": 0.6491407905096369,
+      "tracking": 0.6879271717398855,
+      "decode": 1.5232329343392106,
+      "frame": 44.91665652237606
+    },
+    "frame_p50_ms": 42.8320419996453,
+    "frame_p95_ms": 51.39609750403906,
+    "track_fps": 22.26266042609851,
+    "rules_s": 0.08667890200013062,
+    "clips_s": 1.5188320099987322,
+    "total_s": 35.18022055500478,
+    "e2e_fps": 20.920846668634535,
+    "events": [
+      {
+        "track_id": 6,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 33,
+        "last_frame": 43,
+        "frames": 11,
+        "label": "",
+        "clip": "id_6_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_6_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 148,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 509,
+        "frames": 11,
+        "label": "",
+        "clip": "id_148_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_148_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 148,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 511,
+        "last_frame": 536,
+        "frames": 26,
+        "label": "",
+        "clip": "id_148_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_148_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 189,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 565,
+        "last_frame": 587,
+        "frames": 23,
+        "label": "",
+        "clip": "id_189_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_189_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 189,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 592,
+        "last_frame": 604,
+        "frames": 13,
+        "label": "",
+        "clip": "id_189_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_189_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 200,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_200_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_200_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 219,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 618,
+        "last_frame": 639,
+        "frames": 22,
+        "label": "",
+        "clip": "id_219_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_219_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 229,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 666,
+        "frames": 16,
+        "label": "",
+        "clip": "id_229_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_229_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 229,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 677,
+        "last_frame": 695,
+        "frames": 19,
+        "label": "",
+        "clip": "id_229_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_229_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 274,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_274_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_274_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 36,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "crop384x320",
+    "path": "runs/t2_exp/paired_repeat/crop384x320_2",
+    "model": "ft1_int8_384x320.onnx",
+    "sha256": "2bb7a384dbf3ee3ffdc99819bb63fefb6cac7af44474f7827a68622555267f6e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      320
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.1619728860023315,
+    "stage_mean_ms": {
+      "preprocess": 0.6832731468619274,
+      "inference": 35.70149026958024,
+      "postprocess": 0.7822595473765701,
+      "tracking": 0.6834716505842386,
+      "decode": 0.8502356438067034,
+      "frame": 39.05914620531168
+    },
+    "frame_p50_ms": 35.942477497883374,
+    "frame_p95_ms": 50.8074052468146,
+    "track_fps": 25.601097983780683,
+    "rules_s": 0.0411749340055394,
+    "clips_s": 1.2836292610008968,
+    "total_s": 30.454702342001838,
+    "e2e_fps": 24.167039681912765,
+    "events": [
+      {
+        "track_id": 8,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 17,
+        "last_frame": 34,
+        "frames": 18,
+        "label": "",
+        "clip": "id_8_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_8_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 69,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 310,
+        "last_frame": 325,
+        "frames": 16,
+        "label": "",
+        "clip": "id_69_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_69_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 115,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 531,
+        "frames": 38,
+        "label": "",
+        "clip": "id_115_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_115_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 144,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 562,
+        "last_frame": 585,
+        "frames": 24,
+        "label": "",
+        "clip": "id_144_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_144_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 144,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 604,
+        "last_frame": 613,
+        "frames": 10,
+        "label": "",
+        "clip": "id_144_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_144_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 162,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 595,
+        "frames": 11,
+        "label": "",
+        "clip": "id_162_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_162_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 162,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 619,
+        "last_frame": 638,
+        "frames": 20,
+        "label": "",
+        "clip": "id_162_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_162_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 202,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 662,
+        "frames": 12,
+        "label": "",
+        "clip": "id_202_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_202_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 256,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_256_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_256_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 30,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "crop384x352",
+    "path": "runs/t2_exp/paired_repeat/crop384x352_2",
+    "model": "ft1_int8_384x352.onnx",
+    "sha256": "f7c0362a693b220652bee3ef6860b7488edc70803a5fc5fbd13257572c881c5e",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      384,
+      352
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.103452870993351,
+    "stage_mean_ms": {
+      "preprocess": 0.7458854860838505,
+      "inference": 38.44537433658274,
+      "postprocess": 0.6551390950375837,
+      "tracking": 0.6598915406255644,
+      "decode": 0.844303213766605,
+      "frame": 41.70472331157451
+    },
+    "frame_p50_ms": 38.19001500232844,
+    "frame_p95_ms": 54.598725502728485,
+    "track_fps": 23.977130755474796,
+    "rules_s": 0.039800943006412126,
+    "clips_s": 1.5017520309993415,
+    "total_s": 32.50709471799928,
+    "e2e_fps": 22.641211292022184,
+    "events": [
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 1,
+        "last_frame": 46,
+        "frames": 46,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 62,
+        "last_frame": 276,
+        "frames": 215,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event2.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 2,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 3,
+        "first_frame": 486,
+        "last_frame": 496,
+        "frames": 11,
+        "label": "",
+        "clip": "id_2_car_wrong_lane_event3.mp4",
+        "thumbnail": "id_2_car_wrong_lane_event3.jpg"
+      },
+      {
+        "track_id": 101,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 498,
+        "last_frame": 536,
+        "frames": 39,
+        "label": "",
+        "clip": "id_101_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_101_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 134,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 569,
+        "last_frame": 581,
+        "frames": 13,
+        "label": "",
+        "clip": "id_134_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_134_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 227,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_227_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_227_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 33,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "crop416",
+    "path": "runs/t2_exp/paired_repeat/crop416_2",
+    "model": "yolo11n_6c_ft_int8_416.onnx",
+    "sha256": "c15be0b3cd92b9f3cc4fc08278ccaccc98c6714f71b253af4cc7e4b4bcbcdc9f",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 1.1924501769972267,
+    "stage_mean_ms": {
+      "preprocess": 0.8311648058356924,
+      "inference": 46.54096233096618,
+      "postprocess": 0.6473145419563454,
+      "tracking": 0.6821563099581694,
+      "decode": 0.8161050097223576,
+      "frame": 49.862546629942926
+    },
+    "frame_p50_ms": 47.31714750232641,
+    "frame_p95_ms": 57.01835000218125,
+    "track_fps": 20.054499219190056,
+    "rules_s": 0.0720863320020726,
+    "clips_s": 1.7717645159937092,
+    "total_s": 38.73941254399688,
+    "e2e_fps": 18.998739311395465,
+    "events": [
+      {
+        "track_id": 3,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 1,
+        "last_frame": 276,
+        "frames": 276,
+        "label": "",
+        "clip": "id_3_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_3_car_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 3,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 485,
+        "last_frame": 500,
+        "frames": 16,
+        "label": "",
+        "clip": "id_3_car_wrong_lane_event2.mp4",
+        "thumbnail": "id_3_car_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 8,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 18,
+        "last_frame": 34,
+        "frames": 17,
+        "label": "",
+        "clip": "id_8_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_8_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 109,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 536,
+        "frames": 43,
+        "label": "",
+        "clip": "id_109_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_109_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 146,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 566,
+        "last_frame": 583,
+        "frames": 18,
+        "label": "",
+        "clip": "id_146_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_146_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 146,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 585,
+        "last_frame": 604,
+        "frames": 20,
+        "label": "",
+        "clip": "id_146_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_146_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 159,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 586,
+        "last_frame": 596,
+        "frames": 11,
+        "label": "",
+        "clip": "id_159_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_159_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 183,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 619,
+        "last_frame": 635,
+        "frames": 17,
+        "label": "",
+        "clip": "id_183_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_183_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 242,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_242_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_242_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 39,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "crop640",
+    "path": "runs/t2_exp/paired_repeat/crop640_2",
+    "model": "yolo11n_6c_ft_int8_640.onnx",
+    "sha256": "44e09ab4d45a7dfa1c7e7a4e299649e13e85f1c9468306d32c7d95ac6a0b1aae",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      282,
+      29,
+      585,
+      360
+    ],
+    "padding": 0.05,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 2.312539653998101,
+    "stage_mean_ms": {
+      "preprocess": 1.5992071467181688,
+      "inference": 95.41303666339049,
+      "postprocess": 0.6719173979945481,
+      "tracking": 0.6687383421860289,
+      "decode": 0.8856699887118282,
+      "frame": 99.57360693565711
+    },
+    "frame_p50_ms": 97.57020100369118,
+    "frame_p95_ms": 113.72935075087298,
+    "track_fps": 10.042662854340483,
+    "rules_s": 0.03848298400407657,
+    "clips_s": 1.1015437280002516,
+    "total_s": 74.74874410500342,
+    "e2e_fps": 9.846319276830963,
+    "events": [
+      {
+        "track_id": 7,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 17,
+        "last_frame": 38,
+        "frames": 22,
+        "label": "",
+        "clip": "id_7_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_7_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 82,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 310,
+        "last_frame": 322,
+        "frames": 13,
+        "label": "",
+        "clip": "id_82_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_82_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 131,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 499,
+        "last_frame": 536,
+        "frames": 38,
+        "label": "",
+        "clip": "id_131_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_131_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 149,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 569,
+        "last_frame": 592,
+        "frames": 24,
+        "label": "",
+        "clip": "id_149_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_149_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 171,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 586,
+        "last_frame": 596,
+        "frames": 11,
+        "label": "",
+        "clip": "id_171_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_171_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 171,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 2,
+        "first_frame": 620,
+        "last_frame": 640,
+        "frames": 21,
+        "label": "",
+        "clip": "id_171_motorbike_wrong_lane_event2.mp4",
+        "thumbnail": "id_171_motorbike_wrong_lane_event2.jpg"
+      },
+      {
+        "track_id": 198,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 651,
+        "last_frame": 660,
+        "frames": 10,
+        "label": "",
+        "clip": "id_198_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_198_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 245,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_245_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_245_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 32,
+    "peak_rss_kib_process": 843908
+  },
+  {
+    "rep": 2,
+    "name": "full640",
+    "path": "runs/t2_exp/paired_repeat/full640_2",
+    "model": "yolo11n_6c_ft_int8_640.onnx",
+    "sha256": "44e09ab4d45a7dfa1c7e7a4e299649e13e85f1c9468306d32c7d95ac6a0b1aae",
+    "conf": 0.25,
+    "iou": 0.5,
+    "tracker": "bytetrack.yaml",
+    "stride": 1,
+    "tensor": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "conv_integer": 88,
+    "qdq": 0,
+    "roi": [
+      0,
+      0,
+      640,
+      360
+    ],
+    "padding": null,
+    "decoded_wh": [
+      640,
+      360
+    ],
+    "device": "cpu",
+    "backend": "onnx",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "threads": 4,
+    "frame_range": [
+      1,
+      736
+    ],
+    "warmup_frames": 20,
+    "startup_warmup_s": 2.490628199004277,
+    "stage_mean_ms": {
+      "preprocess": 1.2647834481253106,
+      "inference": 97.98117353513295,
+      "postprocess": 0.666523290470528,
+      "tracking": 0.700196882706365,
+      "decode": 0.9161284595687923,
+      "frame": 101.87730592323985
+    },
+    "frame_p50_ms": 97.59834349824814,
+    "frame_p95_ms": 136.38322899896593,
+    "track_fps": 9.81557317923043,
+    "rules_s": 0.06950362600036897,
+    "clips_s": 0.8312221899977885,
+    "total_s": 76.37129041099979,
+    "e2e_fps": 9.637129293470647,
+    "events": [
+      {
+        "track_id": 134,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 494,
+        "last_frame": 536,
+        "frames": 43,
+        "label": "",
+        "clip": "id_134_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_134_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 155,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 564,
+        "last_frame": 593,
+        "frames": 30,
+        "label": "",
+        "clip": "id_155_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_155_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 175,
+        "class_name": "motorbike",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 585,
+        "last_frame": 596,
+        "frames": 12,
+        "label": "",
+        "clip": "id_175_motorbike_wrong_lane_event1.mp4",
+        "thumbnail": "id_175_motorbike_wrong_lane_event1.jpg"
+      },
+      {
+        "track_id": 244,
+        "class_name": "car",
+        "violation_type": "wrong_lane",
+        "event": 1,
+        "first_frame": 722,
+        "last_frame": 736,
+        "frames": 15,
+        "label": "",
+        "clip": "id_244_car_wrong_lane_event1.mp4",
+        "thumbnail": "id_244_car_wrong_lane_event1.jpg"
+      }
+    ],
+    "tracks_inside": 30,
+    "peak_rss_kib_process": 843908
+  }
+]

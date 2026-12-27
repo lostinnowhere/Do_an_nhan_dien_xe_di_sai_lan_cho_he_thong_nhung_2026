@@ -1,0 +1,26 @@
+[
+  {
+    "id": "danang_nguyen_hue",
+    "label": "Camera cổng trường Nguyễn Huệ, Đà Nẵng",
+    "url": "https://www.youtube.com/live/sJvEFrG0wq0",
+    "kind": "youtube_live"
+  },
+  {
+    "id": "danang_quang_trung",
+    "label": "Camera bệnh viện Đa khoa Quang Trung, Đà Nẵng",
+    "url": "https://www.youtube.com/live/oMKN2_V6ohA",
+    "kind": "youtube_live"
+  },
+  {
+    "id": "camera_mau_3",
+    "label": "Camera mẫu 3",
+    "url": "https://www.youtube.com/live/b7x5UeQbmHI",
+    "kind": "youtube_live"
+  },
+  {
+    "id": "camera_mau_4",
+    "label": "Camera mẫu 4",
+    "url": "https://youtu.be/YBwqTx-RysU",
+    "kind": "youtube_live"
+  }
+]

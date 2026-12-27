@@ -1,0 +1,4 @@
+source,seconds,decoded FPS,processed FPS,coverage %,queue p95 ms,inference gaps,evidence drops,clips
+recorded_hls_paced,65.43,29.8,27.32,91.69,55.88,162,264,15
+camera_hls,123.48,30.53,29.49,96.6,135.12,124,1818,21
+demo_paced_roi,61.69,11.93,11.35,95.11,7.18,36,117,8

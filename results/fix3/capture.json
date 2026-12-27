@@ -1,0 +1,29 @@
+{
+  "is_live": true,
+  "format_id": "94",
+  "vcodec": "avc1.4D401F",
+  "height": 480,
+  "width": 854,
+  "fps": 30.0,
+  "protocol": "m3u8_native",
+  "id": "danang_nguyen_hue",
+  "selector": "best[height<=480]/best[height<=720]/best",
+  "capture_sec": 56.389,
+  "exit": 0,
+  "probe": {
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 854,
+        "height": 480,
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/1000",
+        "nb_read_frames": "1950"
+      }
+    ],
+    "format": {
+      "duration": "65.005000"
+    }
+  }
+}

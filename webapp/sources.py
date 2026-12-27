@@ -82,16 +82,15 @@ def resolve_stream_url(source: str, timeout: int = 60) -> str:
             "--no-warnings",
             "--no-playlist",
             "-f",
-            "best[height<=480]/best[height<=720]/best",
+            ("best[height<=480][fps>=25][vcodec^=avc1]/best[height<=720][fps>=25][vcodec^=avc1]/"
+             "best[height<=720][fps>=25]/best[height<=720]/bestvideo[height<=720]"),
             "-g",
             value,
         ],
         timeout,
     )
     if result.returncode != 0:
-        message = (result.stderr or result.stdout).strip().splitlines()
-        detail = message[-1] if message else "không rõ lỗi"
-        raise SourceError(f"Không lấy được luồng YouTube: {detail}")
+        raise SourceError("Không lấy được luồng YouTube phù hợp (tối đa 720p)")
 
     urls = [line.strip() for line in result.stdout.splitlines() if line.strip().startswith("http")]
     if not urls:

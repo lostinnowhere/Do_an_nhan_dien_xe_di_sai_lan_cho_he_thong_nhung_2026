@@ -1,0 +1,52 @@
+#pragma once
+
+#include <array>
+#include <set>
+#include <string>
+#include <vector>
+
+// Danh sách lớp phương tiện dùng chung cho rule và kiểm tra lanes.json.
+inline const std::set<std::string>& vehicle_classes() {
+  static const std::set<std::string> classes = {
+      "bicycle", "bus", "car", "motorbike", "truck", "van"};
+  return classes;
+}
+
+// Một làn đường: tên lane_1 hoặc lane_2 + polygon các điểm [x, y] theo pixel video.
+// allowed_classes rỗng = dùng mặc định theo tên làn (lane_1: xe 2 bánh,
+// lane_2: ô tô). Làn chỉ nằm ở nửa phải đường theo chiều xe đi.
+// Có allowed_classes = rule theo biển báo/vạch kẻ thực tế.
+struct Lane {
+  std::string name;
+  std::vector<std::array<float, 2>> points;
+  std::vector<std::string> allowed_classes;
+};
+
+// Cấu hình chạy từ dòng lệnh.
+struct AppConfig {
+  std::string model = "models/yolo11n_6c_int8_640.onnx";
+  std::string source;                  // file video hoặc URL RTSP/RTMP/HTTP
+  std::string lanes_path = "results/lanes.json";
+  std::string out_dir = "runs/cpp";
+  int imgsz = 640;
+  int width = 640;
+  double roi_padding = -1;  // < 0: giữ toàn khung
+  float conf = 0.25f;
+  float iou = 0.5f;
+  int max_frames = 1800;
+  int min_frames = 10;
+  int threads = 0;                     // 0 = ONNX Runtime tự chọn; Pi 5 nên đặt 4
+  bool write_clips = true;
+  bool detect_only = false;
+};
+
+// Đọc + kiểm tra lanes.json (định dạng giống notebook/web).
+std::vector<Lane> load_lanes(const std::string& path);
+void validate_lanes(const std::vector<Lane>& lanes);
+
+// Nguồn là stream sống (RTSP/RTMP/HTTP) hay file video.
+bool is_stream_source(const std::string& source);
+
+// Parse tham số dòng lệnh; ném std::runtime_error nếu sai.
+AppConfig parse_args(int argc, char** argv);
+std::string usage_text();

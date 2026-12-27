@@ -1,0 +1,1 @@
+Dynamic W8A8 fake quant + STE: 87 Conv2d; validation/checkpoint = EMA float

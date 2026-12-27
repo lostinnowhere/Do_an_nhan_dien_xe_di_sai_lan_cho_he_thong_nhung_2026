@@ -1,0 +1,192 @@
+{
+  "dataset": {
+    "source": "Kaggle daudshah/vehicle-detection-dataset, bỏ rickshaw",
+    "classes": [
+      "bicycle",
+      "bus",
+      "car",
+      "motorbike",
+      "truck",
+      "van"
+    ],
+    "images": {
+      "train": 7517,
+      "valid": 1057,
+      "test": 810
+    },
+    "instances": {
+      "train": {
+        "bicycle": 441,
+        "bus": 3610,
+        "car": 11986,
+        "motorbike": 3375,
+        "truck": 493,
+        "van": 1871
+      },
+      "valid": {
+        "bicycle": 109,
+        "bus": 428,
+        "car": 2021,
+        "motorbike": 313,
+        "truck": 63,
+        "van": 116
+      },
+      "test": {
+        "bicycle": 53,
+        "bus": 162,
+        "car": 1566,
+        "motorbike": 175,
+        "truck": 56,
+        "van": 264
+      }
+    },
+    "rationale": {
+      "source_choice": "Kaggle daudshah/vehicle-detection-dataset (Roboflow export, CC BY 4.0) có nhãn YOLO sẵn cho đúng 6 lớp cần phân làn: bicycle, bus, car, motorbike, truck, van.",
+      "dropped_class": "Bỏ rickshaw vì không thuộc rule phân làn và không phổ biến ở VN; loại 56 ảnh chỉ có rickshaw (39 train / 15 valid / 2 test), còn 9384 ảnh.",
+      "split_choice": "Giữ split gốc Kaggle 7517 train / 1057 valid / 810 test để so sánh công bằng với model gốc và tránh rò rỉ ảnh cùng cảnh/video nếu tự chia lại.",
+      "finetune_scope": "Fine-tune chỉ nhằm cải thiện metric (mAP, F1, MAPE đếm xe). ft1 train trên train; ft2 train trên train+valid; test 810 ảnh luôn là holdout sạch. Không gộp test vào train vì khi đó metric test là in-sample.",
+      "why_not_full_9384": "Chỉ thêm 810 ảnh (~9,5%) nhưng làm mất holdout duy nhất; không đáng đánh đổi khả năng bảo vệ kết quả.",
+      "limitation": "Test nhỏ: truck 56 box, van 264 box nên AP hai lớp này dao động mạnh."
+    }
+  },
+  "metric_note": "Precision/Recall/F1 của Ultralytics là tại điểm max-F1; op25 là P/R/F1 vi mô tự khớp IoU 0.5 tại conf 0.25 (ngưỡng mặc định của app). MAPE đếm xe theo lớp tại conf 0.25, accuracy = 1 - MAPE.",
+  "runs": [
+    {
+      "name": "base",
+      "weights": "models/yolo11n_6c.pt",
+      "recipe": "YOLO11n từ COCO, 30 epoch, imgsz 640, batch 16, lr0 0.01, workers 8",
+      "val": {
+        "mAP50": 0.613,
+        "mAP50-95": 0.399,
+        "precision": 0.636,
+        "recall": 0.596
+      },
+      "test_pt": {
+        "mAP50": 0.5391,
+        "mAP50-95": 0.364,
+        "precision": 0.7324,
+        "recall": 0.4773,
+        "f1": 0.578
+      },
+      "test_op25": {
+        "precision": 0.7508,
+        "recall": 0.6845,
+        "f1": 0.7162,
+        "tp": 1558,
+        "fp": 517,
+        "fn": 718
+      },
+      "test_count": {
+        "mape": 0.3419,
+        "accuracy": 0.6581
+      }
+    },
+    {
+      "name": "ft1",
+      "weights": "models/yolo11n_6c_ft.pt",
+      "recipe": "Fine-tune từ base, 100 epoch, lr0 0.005 (cosine), cache ram, workers 4, train split",
+      "val": {
+        "mAP50": 0.652,
+        "mAP50-95": 0.427,
+        "precision": 0.681,
+        "recall": 0.642
+      },
+      "test_pt": {
+        "mAP50": 0.5438,
+        "mAP50-95": 0.3779,
+        "precision": 0.607,
+        "recall": 0.5161,
+        "f1": 0.5578
+      },
+      "test_op25": {
+        "precision": 0.7548,
+        "recall": 0.7034,
+        "f1": 0.7282,
+        "tp": 1601,
+        "fp": 520,
+        "fn": 675
+      },
+      "test_count": {
+        "mape": 0.3059,
+        "accuracy": 0.6941
+      },
+      "onnx": {
+        "fp32_640": {
+          "mAP50": 0.5332,
+          "mAP50-95": 0.37,
+          "precision": 0.7554,
+          "recall": 0.4779,
+          "f1": 0.5854
+        },
+        "int8_640": {
+          "mAP50": 0.5342,
+          "mAP50-95": 0.3572,
+          "precision": 0.7386,
+          "recall": 0.4776,
+          "f1": 0.5801
+        },
+        "int8_416": {
+          "mAP50": 0.5026,
+          "mAP50-95": 0.3413,
+          "precision": 0.7149,
+          "recall": 0.4655,
+          "f1": 0.5639
+        }
+      }
+    },
+    {
+      "name": "ft2",
+      "weights": "runs/detect/runs/lane_v2/yolo11n_6c_ft2/weights/last.pt",
+      "recipe": "Fine-tune từ ft1, 50 epoch, lr0 0.0015 (cosine), mixup 0.1, train+valid (val nằm trong train)",
+      "val_in_sample": {
+        "mAP50": 0.818,
+        "mAP50-95": 0.59,
+        "precision": 0.842,
+        "recall": 0.743,
+        "warning": "val đã nằm trong train nên số này không dùng để so sánh"
+      },
+      "test_pt": {
+        "mAP50": 0.5264,
+        "mAP50-95": 0.375,
+        "precision": 0.5405,
+        "recall": 0.5043,
+        "f1": 0.5218
+      },
+      "test_op25": {
+        "precision": 0.7244,
+        "recall": 0.7206,
+        "f1": 0.7225,
+        "tp": 1640,
+        "fp": 624,
+        "fn": 636
+      },
+      "test_count": {
+        "mape": 0.2908,
+        "accuracy": 0.7092
+      }
+    }
+  ],
+  "onnx_base": {
+    "fp32_640": {
+      "mAP50": 0.526,
+      "mAP50-95": 0.355,
+      "precision": 0.545,
+      "recall": 0.479
+    },
+    "int8_640": {
+      "mAP50": 0.513,
+      "mAP50-95": 0.346,
+      "precision": 0.59,
+      "recall": 0.446
+    },
+    "int8_416": {
+      "mAP50": 0.484,
+      "mAP50-95": 0.319,
+      "precision": 0.726,
+      "recall": 0.445
+    }
+  },
+  "decision": "ft1 là model chính: mAP50-95 +0,014, F1 tại conf 0,25 +0,012, MAPE giảm 0,036 so với base. ft2 có MAPE tốt nhất (0,291) nhưng mAP50 và F1 thấp hơn; giữ làm phương án ưu tiên đếm xe.",
+  "caveat": "ft2 dùng valid trong train nên chỉ test là số sạch. Test chỉ 810 ảnh; truck/van ít mẫu nên AP hai lớp này dao động mạnh.",
+  "objective": "Fine-tune để cải thiện các chỉ số trên tập test sạch (mAP50, mAP50-95, P/R/F1 tại conf 0,25, MAPE đếm xe / accuracy), không dùng full dataset gồm test."
+}

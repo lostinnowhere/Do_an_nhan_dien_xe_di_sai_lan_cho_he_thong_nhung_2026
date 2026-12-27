@@ -39,6 +39,8 @@ class Settings:
     camera_source: str = ""
     sources_file: Path | None = None
     live_timeout: int = 25
+    roi_padding: float | None = None
+    input_width: int | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -58,8 +60,11 @@ class Settings:
             max_upload_mb=max(1, _env_int("WEB_MAX_UPLOAD_MB", 200)),
             max_frames=max(0, _env_int("WEB_MAX_FRAMES", 0)),
             min_frames=max(1, _env_int("WEB_MIN_FRAMES", 10)),
-            conf=min(0.99, max(0.01, _env_float("WEB_CONF", 0.25))),
+            conf=min(0.99, max(0.01, _env_float("WEB_CONF", 0.20))),
             imgsz=max(320, _env_int("WEB_IMGSZ", 640)),
+            input_width=_env_int("WEB_INPUT_WIDTH", 0) or None,
+            roi_padding=(_env_float("WEB_ROI_PADDING", -1)
+                         if os.environ.get("WEB_ROI_PADDING") else None),
             device=os.environ.get("WEB_DEVICE", "auto"),
             lane_reference_width=max(1, _env_int("WEB_LANE_REF_WIDTH", 640)),
             lane_reference_height=max(1, _env_int("WEB_LANE_REF_HEIGHT", 360)),

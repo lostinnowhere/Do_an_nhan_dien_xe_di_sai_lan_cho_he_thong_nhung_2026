@@ -1,0 +1,547 @@
+{
+  "evaluation": "validation split gốc (1057 ảnh, 3050 box), imgsz 640, conf 0.001, iou 0.7; op25 là P/R/F1 vi mô tại conf 0.25 khớp greedy IoU 0.5",
+  "note": "So sánh A/B/C chỉ trên validation; không dùng test để chọn. Không model T1 nào vượt ft1 trên validation nên không promote.",
+  "runs": {
+    "base": {
+      "weights": "models/yolo11n_6c.pt",
+      "recipe": "YOLO11n từ COCO, 30 epoch, imgsz 640, batch 16, lr0 0.01, train split",
+      "val": {
+        "mAP50": 0.6126,
+        "mAP50-95": 0.3997,
+        "precision": 0.6362,
+        "recall": 0.596,
+        "f1": 0.6154,
+        "count_mape": 0.0908,
+        "per_class": {
+          "bicycle": {
+            "mAP50-95": 0.343,
+            "precision": 0.5607,
+            "recall": 0.5963,
+            "mAP50": 0.5643
+          },
+          "bus": {
+            "mAP50-95": 0.4796,
+            "precision": 0.692,
+            "recall": 0.6659,
+            "mAP50": 0.6835
+          },
+          "car": {
+            "mAP50-95": 0.6115,
+            "precision": 0.8576,
+            "recall": 0.7679,
+            "mAP50": 0.839
+          },
+          "motorbike": {
+            "mAP50-95": 0.3918,
+            "precision": 0.7081,
+            "recall": 0.607,
+            "mAP50": 0.6234
+          },
+          "truck": {
+            "mAP50-95": 0.3349,
+            "precision": 0.5326,
+            "recall": 0.5246,
+            "mAP50": 0.5941
+          },
+          "van": {
+            "mAP50-95": 0.2375,
+            "precision": 0.4662,
+            "recall": 0.4142,
+            "mAP50": 0.3714
+          }
+        }
+      },
+      "val_op25": {
+        "precision": 0.7429,
+        "recall": 0.74,
+        "f1": 0.7415,
+        "tp": 2257,
+        "fp": 781,
+        "fn": 793,
+        "per_class": {
+          "bicycle": {
+            "precision": 0.4733,
+            "recall": 0.6514,
+            "f1": 0.5483,
+            "tp": 71,
+            "fp": 79,
+            "fn": 38
+          },
+          "bus": {
+            "precision": 0.6772,
+            "recall": 0.7009,
+            "f1": 0.6889,
+            "tp": 300,
+            "fp": 143,
+            "fn": 128
+          },
+          "car": {
+            "precision": 0.8182,
+            "recall": 0.7907,
+            "f1": 0.8042,
+            "tp": 1598,
+            "fp": 355,
+            "fn": 423
+          },
+          "motorbike": {
+            "precision": 0.6689,
+            "recall": 0.6454,
+            "f1": 0.6569,
+            "tp": 202,
+            "fp": 100,
+            "fn": 111
+          },
+          "truck": {
+            "precision": 0.5205,
+            "recall": 0.6032,
+            "f1": 0.5588,
+            "tp": 38,
+            "fp": 35,
+            "fn": 25
+          },
+          "van": {
+            "precision": 0.4103,
+            "recall": 0.4138,
+            "f1": 0.412,
+            "tp": 48,
+            "fp": 69,
+            "fn": 68
+          }
+        }
+      }
+    },
+    "A": {
+      "weights": "runs/t1_exp/run_A/weights/best.pt",
+      "recipe": "T1: từ yolo11n_6c.pt, data gốc, 40 epoch, AdamW lr0 0.001 cosine, lrf 0.1, mosaic 0.5, fliplr 0.5, seed 42, val sạch",
+      "val": {
+        "mAP50": 0.634,
+        "mAP50-95": 0.4146,
+        "precision": 0.6947,
+        "recall": 0.6,
+        "f1": 0.6439,
+        "count_mape": 0.1119,
+        "per_class": {
+          "bicycle": {
+            "mAP50-95": 0.3615,
+            "precision": 0.6079,
+            "recall": 0.5872,
+            "mAP50": 0.5899
+          },
+          "bus": {
+            "mAP50-95": 0.4968,
+            "precision": 0.7986,
+            "recall": 0.6472,
+            "mAP50": 0.7065
+          },
+          "car": {
+            "mAP50-95": 0.6204,
+            "precision": 0.8725,
+            "recall": 0.761,
+            "mAP50": 0.845
+          },
+          "motorbike": {
+            "mAP50-95": 0.3915,
+            "precision": 0.714,
+            "recall": 0.5879,
+            "mAP50": 0.6318
+          },
+          "truck": {
+            "mAP50-95": 0.342,
+            "precision": 0.6625,
+            "recall": 0.6032,
+            "mAP50": 0.6335
+          },
+          "van": {
+            "mAP50-95": 0.2754,
+            "precision": 0.5127,
+            "recall": 0.4138,
+            "mAP50": 0.3971
+          }
+        }
+      },
+      "val_op25": {
+        "precision": 0.7397,
+        "recall": 0.7659,
+        "f1": 0.7526,
+        "tp": 2336,
+        "fp": 822,
+        "fn": 714,
+        "per_class": {
+          "bicycle": {
+            "precision": 0.4899,
+            "recall": 0.6697,
+            "f1": 0.5659,
+            "tp": 73,
+            "fp": 76,
+            "fn": 36
+          },
+          "bus": {
+            "precision": 0.7103,
+            "recall": 0.7103,
+            "f1": 0.7103,
+            "tp": 304,
+            "fp": 124,
+            "fn": 124
+          },
+          "car": {
+            "precision": 0.8087,
+            "recall": 0.8179,
+            "f1": 0.8133,
+            "tp": 1653,
+            "fp": 391,
+            "fn": 368
+          },
+          "motorbike": {
+            "precision": 0.6413,
+            "recall": 0.6741,
+            "f1": 0.6573,
+            "tp": 211,
+            "fp": 118,
+            "fn": 102
+          },
+          "truck": {
+            "precision": 0.5256,
+            "recall": 0.6508,
+            "f1": 0.5816,
+            "tp": 41,
+            "fp": 37,
+            "fn": 22
+          },
+          "van": {
+            "precision": 0.4154,
+            "recall": 0.4655,
+            "f1": 0.439,
+            "tp": 54,
+            "fp": 76,
+            "fn": 62
+          }
+        }
+      }
+    },
+    "B": {
+      "weights": "runs/t1_exp/run_B/weights/best.pt",
+      "recipe": "T1: từ yolo11n_6c.pt, data v2 (gốc + 900 ảnh MIO-TCD), 40 epoch, AdamW lr0 0.001 cosine, cùng recipe A",
+      "val": {
+        "mAP50": 0.6391,
+        "mAP50-95": 0.4158,
+        "precision": 0.6735,
+        "recall": 0.6214,
+        "f1": 0.6464,
+        "count_mape": 0.0591,
+        "per_class": {
+          "bicycle": {
+            "mAP50-95": 0.3457,
+            "precision": 0.6086,
+            "recall": 0.6147,
+            "mAP50": 0.5721
+          },
+          "bus": {
+            "mAP50-95": 0.4936,
+            "precision": 0.7422,
+            "recall": 0.666,
+            "mAP50": 0.7037
+          },
+          "car": {
+            "mAP50-95": 0.6141,
+            "precision": 0.8374,
+            "recall": 0.7907,
+            "mAP50": 0.8371
+          },
+          "motorbike": {
+            "mAP50-95": 0.4069,
+            "precision": 0.6926,
+            "recall": 0.6326,
+            "mAP50": 0.6566
+          },
+          "truck": {
+            "mAP50-95": 0.386,
+            "precision": 0.6832,
+            "recall": 0.619,
+            "mAP50": 0.6944
+          },
+          "van": {
+            "mAP50-95": 0.2484,
+            "precision": 0.477,
+            "recall": 0.4052,
+            "mAP50": 0.3706
+          }
+        }
+      },
+      "val_op25": {
+        "precision": 0.7404,
+        "recall": 0.7574,
+        "f1": 0.7488,
+        "tp": 2310,
+        "fp": 810,
+        "fn": 740,
+        "per_class": {
+          "bicycle": {
+            "precision": 0.5496,
+            "recall": 0.6606,
+            "f1": 0.6,
+            "tp": 72,
+            "fp": 59,
+            "fn": 37
+          },
+          "bus": {
+            "precision": 0.6881,
+            "recall": 0.7009,
+            "f1": 0.6944,
+            "tp": 300,
+            "fp": 136,
+            "fn": 128
+          },
+          "car": {
+            "precision": 0.8021,
+            "recall": 0.8125,
+            "f1": 0.8073,
+            "tp": 1642,
+            "fp": 405,
+            "fn": 379
+          },
+          "motorbike": {
+            "precision": 0.6156,
+            "recall": 0.655,
+            "f1": 0.6347,
+            "tp": 205,
+            "fp": 128,
+            "fn": 108
+          },
+          "truck": {
+            "precision": 0.6842,
+            "recall": 0.619,
+            "f1": 0.65,
+            "tp": 39,
+            "fp": 18,
+            "fn": 24
+          },
+          "van": {
+            "precision": 0.4483,
+            "recall": 0.4483,
+            "f1": 0.4483,
+            "tp": 52,
+            "fp": 64,
+            "fn": 64
+          }
+        }
+      }
+    },
+    "C": {
+      "weights": "runs/t1_exp/run_C/weights/best.pt",
+      "recipe": "T1: như B nhưng AdamW lr0 0.0003",
+      "val": {
+        "mAP50": 0.6394,
+        "mAP50-95": 0.414,
+        "precision": 0.716,
+        "recall": 0.6043,
+        "f1": 0.6554,
+        "count_mape": 0.0707,
+        "per_class": {
+          "bicycle": {
+            "mAP50-95": 0.371,
+            "precision": 0.6623,
+            "recall": 0.6147,
+            "mAP50": 0.6102
+          },
+          "bus": {
+            "mAP50-95": 0.4951,
+            "precision": 0.7489,
+            "recall": 0.6822,
+            "mAP50": 0.7064
+          },
+          "car": {
+            "mAP50-95": 0.6187,
+            "precision": 0.8562,
+            "recall": 0.7721,
+            "mAP50": 0.839
+          },
+          "motorbike": {
+            "mAP50-95": 0.3994,
+            "precision": 0.6969,
+            "recall": 0.5974,
+            "mAP50": 0.6396
+          },
+          "truck": {
+            "mAP50-95": 0.3604,
+            "precision": 0.8139,
+            "recall": 0.5714,
+            "mAP50": 0.6708
+          },
+          "van": {
+            "mAP50-95": 0.2396,
+            "precision": 0.5177,
+            "recall": 0.3879,
+            "mAP50": 0.37
+          }
+        }
+      },
+      "val_op25": {
+        "precision": 0.7512,
+        "recall": 0.7446,
+        "f1": 0.7479,
+        "tp": 2271,
+        "fp": 752,
+        "fn": 779,
+        "per_class": {
+          "bicycle": {
+            "precision": 0.5182,
+            "recall": 0.6514,
+            "f1": 0.5772,
+            "tp": 71,
+            "fp": 66,
+            "fn": 38
+          },
+          "bus": {
+            "precision": 0.679,
+            "recall": 0.6869,
+            "f1": 0.6829,
+            "tp": 294,
+            "fp": 139,
+            "fn": 134
+          },
+          "car": {
+            "precision": 0.8164,
+            "recall": 0.7986,
+            "f1": 0.8074,
+            "tp": 1614,
+            "fp": 363,
+            "fn": 407
+          },
+          "motorbike": {
+            "precision": 0.6408,
+            "recall": 0.6326,
+            "f1": 0.6367,
+            "tp": 198,
+            "fp": 111,
+            "fn": 115
+          },
+          "truck": {
+            "precision": 0.6774,
+            "recall": 0.6667,
+            "f1": 0.672,
+            "tp": 42,
+            "fp": 20,
+            "fn": 21
+          },
+          "van": {
+            "precision": 0.4952,
+            "recall": 0.4483,
+            "f1": 0.4706,
+            "tp": 52,
+            "fp": 53,
+            "fn": 64
+          }
+        }
+      }
+    },
+    "ft1": {
+      "weights": "models/yolo11n_6c_ft.pt",
+      "recipe": "ft từ base, 100 epoch, lr0 0.005 cosine, cache ram, workers 4, train split",
+      "val": {
+        "mAP50": 0.6513,
+        "mAP50-95": 0.4269,
+        "precision": 0.6834,
+        "recall": 0.6418,
+        "f1": 0.6619,
+        "count_mape": 0.0487,
+        "per_class": {
+          "bicycle": {
+            "mAP50-95": 0.3657,
+            "precision": 0.6299,
+            "recall": 0.5872,
+            "mAP50": 0.5933
+          },
+          "bus": {
+            "mAP50-95": 0.5163,
+            "precision": 0.6974,
+            "recall": 0.7266,
+            "mAP50": 0.7284
+          },
+          "car": {
+            "mAP50-95": 0.6269,
+            "precision": 0.8304,
+            "recall": 0.802,
+            "mAP50": 0.8428
+          },
+          "motorbike": {
+            "mAP50-95": 0.3966,
+            "precision": 0.6745,
+            "recall": 0.6198,
+            "mAP50": 0.6358
+          },
+          "truck": {
+            "mAP50-95": 0.3885,
+            "precision": 0.761,
+            "recall": 0.6064,
+            "mAP50": 0.7108
+          },
+          "van": {
+            "mAP50-95": 0.2675,
+            "precision": 0.5072,
+            "recall": 0.5086,
+            "mAP50": 0.3966
+          }
+        }
+      },
+      "val_op25": {
+        "precision": 0.7611,
+        "recall": 0.7584,
+        "f1": 0.7597,
+        "tp": 2313,
+        "fp": 726,
+        "fn": 737,
+        "per_class": {
+          "bicycle": {
+            "precision": 0.6034,
+            "recall": 0.6422,
+            "f1": 0.6222,
+            "tp": 70,
+            "fp": 46,
+            "fn": 39
+          },
+          "bus": {
+            "precision": 0.7162,
+            "recall": 0.743,
+            "f1": 0.7294,
+            "tp": 318,
+            "fp": 126,
+            "fn": 110
+          },
+          "car": {
+            "precision": 0.818,
+            "recall": 0.8095,
+            "f1": 0.8137,
+            "tp": 1636,
+            "fp": 364,
+            "fn": 385
+          },
+          "motorbike": {
+            "precision": 0.6555,
+            "recall": 0.6262,
+            "f1": 0.6405,
+            "tp": 196,
+            "fp": 103,
+            "fn": 117
+          },
+          "truck": {
+            "precision": 0.6316,
+            "recall": 0.5714,
+            "f1": 0.6,
+            "tp": 36,
+            "fp": 21,
+            "fn": 27
+          },
+          "van": {
+            "precision": 0.4634,
+            "recall": 0.4914,
+            "f1": 0.477,
+            "tp": 57,
+            "fp": 66,
+            "fn": 59
+          }
+        }
+      }
+    }
+  },
+  "decision": "Giữ ft1 + INT8 640 làm model chính; không promote A/B/C. Cải thiện truck của B/C chưa đủ bù giảm van và các chỉ số tổng."
+}

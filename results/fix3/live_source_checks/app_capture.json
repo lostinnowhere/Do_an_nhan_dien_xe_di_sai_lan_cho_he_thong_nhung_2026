@@ -1,0 +1,72 @@
+[
+  {
+    "id": "danang_nguyen_hue",
+    "live": true,
+    "error": null,
+    "capture": "ok",
+    "decoded": 598,
+    "delivered": 598,
+    "dropped": 0,
+    "reconnects": 0,
+    "info": {
+      "fps": 30.0,
+      "codec": "h264",
+      "backend": "PyAV",
+      "timing": "pts",
+      "is_live": true,
+      "frame_count": 0,
+      "width": 854,
+      "height": 480
+    },
+    "elapsed_sec": 12.73
+  },
+  {
+    "id": "danang_quang_trung",
+    "live": true,
+    "error": null,
+    "capture": "ok",
+    "decoded": 600,
+    "delivered": 600,
+    "dropped": 0,
+    "reconnects": 0,
+    "info": {
+      "fps": 30.0,
+      "codec": "h264",
+      "backend": "PyAV",
+      "timing": "pts",
+      "is_live": true,
+      "frame_count": 0,
+      "width": 854,
+      "height": 480
+    },
+    "elapsed_sec": 13.12
+  },
+  {
+    "id": "camera_mau_3",
+    "live": true,
+    "error": null,
+    "capture": "ok",
+    "decoded": 240,
+    "delivered": 240,
+    "dropped": 0,
+    "reconnects": 0,
+    "info": {
+      "fps": 30.0,
+      "codec": "h264",
+      "backend": "PyAV",
+      "timing": "pts",
+      "is_live": true,
+      "frame_count": 0,
+      "width": 640,
+      "height": 360
+    },
+    "elapsed_sec": 10.38
+  },
+  {
+    "id": "camera_mau_4",
+    "live": false,
+    "error": null,
+    "capture": "skipped_not_live",
+    "recording_available": true
+  }
+]

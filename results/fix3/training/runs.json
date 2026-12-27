@@ -1,0 +1,48 @@
+{
+  "D": {
+    "epochs": 5,
+    "max_float_map50_95_epoch": 4,
+    "train_sec": 201.161,
+    "files": {
+      "runs/t2_exp/D/fp32_640.onnx": {
+        "sha256": "56c2d761b27258e84e6fb20cb944e48e16d2b4968530ef257f1332eb7770dbe5",
+        "bytes": 10668123
+      },
+      "runs/t2_exp/D/int8_640.onnx": {
+        "sha256": "227fd4a9d9e403c79760974cc842927bfdace3f06d4663b91d712d5c6db47553",
+        "bytes": 3030050
+      },
+      "runs/t2_exp/D/weights/best.pt": {
+        "sha256": "9fa539aed81591316ff99a5d39b9bb52da78c0b510b8a733981b99f4f55e0e40",
+        "bytes": 5502810
+      },
+      "runs/t2_exp/D/weights/last.pt": {
+        "sha256": "a957957fa2afb6834b09afaebcd9f26f4e7edebca6f001210c94ad38fba100e6",
+        "bytes": 5502810
+      }
+    }
+  },
+  "E": {
+    "epochs": 5,
+    "max_float_map50_95_epoch": 5,
+    "train_sec": 486.376,
+    "files": {
+      "runs/t2_exp/E/fp32_640.onnx": {
+        "sha256": "0edfa6f185679d0def7249a5991349eb57b7c903e66e0da34f828cb19ec4e8b2",
+        "bytes": 10668123
+      },
+      "runs/t2_exp/E/int8_640.onnx": {
+        "sha256": "0b02377226bf5fd68a651ab40868fb4837cc2ef9b7f8a4ffd4bce62df90cecb7",
+        "bytes": 3030050
+      },
+      "runs/t2_exp/E/weights/best.pt": {
+        "sha256": "dd1d36c271b0144d73d6f9c2b60c3df80c74e4a3e23f5c81802659b984f44511",
+        "bytes": 5502810
+      },
+      "runs/t2_exp/E/weights/last.pt": {
+        "sha256": "b26de00bc5e6ee26f0dd8efc19ca4440905567b9c0dce4d9929e1ad779b5c82a",
+        "bytes": 5502810
+      }
+    }
+  }
+}

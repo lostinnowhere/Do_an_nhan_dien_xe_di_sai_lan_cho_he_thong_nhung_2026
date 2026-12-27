@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,9 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from .sources import SourceError, resolve_stream_url
+from .capture import open_capture
+from .inference import Tracker
+from .sources import SourceError, check_live_status, is_youtube_url, resolve_stream_url
 
 # OpenCV's bundled FFmpeg (bản trong image) không tự tìm CA store của hệ
 # thống, nên mở HLS/YouTube HTTPS bị "certificate verify failed". Chỉ đặt khi
@@ -331,7 +334,7 @@ def trapezoid_from_lanes(
 
 def probe_video(source: str | Path) -> dict[str, Any]:
     """Đọc thông tin từ file video hoặc stream RTSP/RTMP/HTTP."""
-    cap = cv2.VideoCapture(str(source))
+    cap = open_capture(source)
     if not cap.isOpened():
         cap.release()
         raise PipelineError("Không mở được video. Hãy thử MP4/H.264.")
@@ -554,112 +557,67 @@ def _detect_and_track(
     weights: Path,
     device: str,
     conf: float,
-    imgsz: int,
+    imgsz: int | tuple[int, int],
     max_frames: int,
     total_frames: int,
     on_frame: Callable[[int], None] | None = None,
-    capture_path: Path | None = None,
+    lanes: list[dict[str, Any]] | None = None,
+    roi_padding: float | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    from ultralytics import YOLO
-
-    model = YOLO(str(weights))
+    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding)
     rows: list[dict[str, Any]] = []
-    inference_ms: list[float] = []
-    started = time.perf_counter()
-
-    # R1: ROI crop disabled - using original source
-    results = model.track(
-        source=str(source),
-        tracker="bytetrack.yaml",
-        imgsz=imgsz,
-        conf=conf,
-        iou=0.5,
-        device=device,
-        persist=True,
-        stream=True,
-        verbose=False,
-    )
-
+    timing = Counter()
+    started = reported = time.perf_counter()
+    cap = open_capture(source)
     frame_id = 0
-    capture_writer: cv2.VideoWriter | None = None
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    last_pts = -1.
     try:
-        for result in results:
-            if max_frames and frame_id >= max_frames:
-                break
+        while not max_frames or frame_id < max_frames:
             if should_stop is not None and should_stop():
                 raise JobCancelled("Đã dừng bởi người dùng")
+            begin = time.perf_counter()
+            ok, original = cap.read()
+            if not ok:
+                break
+            timing["decode"] += (time.perf_counter() - begin) * 1000
+            pts = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+            if not math.isfinite(pts) or pts <= last_pts:
+                pts = frame_id / fps if math.isfinite(fps) and fps > 0 else None
+            last_pts = pts if pts is not None else -1.
             frame_id += 1
-
-            # Nguồn live không seek lại được: ghi lại đúng các frame đã xử lý
-            # để bước xuất clip đọc lại chính xác (không mở lại luồng).
-            if capture_path is not None and result.orig_img is not None:
-                if capture_writer is None:
-                    height, width = result.orig_img.shape[:2]
-                    capture_writer = cv2.VideoWriter(
-                        str(capture_path),
-                        cv2.VideoWriter_fourcc(*"mp4v"),
-                        25.0,
-                        (width, height),
-                    )
-                    if not capture_writer.isOpened():
-                        raise PipelineError("Không ghi được bản ghi luồng để xuất clip")
-                capture_writer.write(result.orig_img)
-
-            speed = result.speed or {}
-            if speed.get("inference") is not None:
-                inference_ms.append(float(speed["inference"]))
-
-            boxes = result.boxes
-            if boxes is not None and boxes.id is not None and len(boxes) > 0:
-                names = result.names
-                track_ids = boxes.id.cpu().numpy().astype(int)
-                classes = boxes.cls.cpu().numpy().astype(int)
-                confs = boxes.conf.cpu().numpy()
-                xyxy = boxes.xyxy.cpu().numpy()
-
-                for track_id, cls_id, score, box in zip(track_ids, classes, confs, xyxy):
-                    class_name = names[int(cls_id)]
-                    if class_name not in VEHICLE_CLASSES:
-                        continue
-                    x1, y1, x2, y2 = (float(value) for value in box)
-                    rows.append(
-                        {
-                            "frame": frame_id,
-                            "track_id": int(track_id),
-                            "class_name": class_name,
-                            "confidence": float(score),
-                            "x1": x1,
-                            "y1": y1,
-                            "x2": x2,
-                            "y2": y2,
-                            "center_x": (x1 + x2) / 2,
-                            "center_y": (y1 + y2) / 2,
-                            "bottom_x": (x1 + x2) / 2,
-                            "bottom_y": y2,
-                        }
-                    )
-
-            if on_frame is not None and (frame_id % 5 == 0 or frame_id == total_frames):
+            observations, speed = tracker(original, frame_id, 0, pts)
+            rows.extend(observations)
+            timing.update(speed)
+            now = time.perf_counter()
+            if frame_id == 20:
+                warm = now
+            if on_frame is not None and (now - reported >= 1 or frame_id == total_frames):
                 on_frame(frame_id)
+                reported = now
     finally:
-        if capture_writer is not None:
-            capture_writer.release()
+        cap.release()
 
     elapsed = time.perf_counter() - started
-    if frame_id == 0 or not rows:
-        raise PipelineError(
-            "Không phát hiện phương tiện nào. Kiểm tra video, conf hoặc model."
-        )
+    if frame_id == 0:
+        raise PipelineError("Không đọc được frame từ video")
 
     stats = {
         "frames_processed": frame_id,
         "detections": len(rows),
         "elapsed_sec": round(elapsed, 3),
-        "inference_mean_ms": round(float(np.mean(inference_ms)), 3) if inference_ms else None,
+        "runtime": tracker.info,
+        **{f"{k}_mean_ms": v / frame_id for k, v in timing.items()},
+        "steady_track_fps": (frame_id - 20) / (now - warm) if frame_id > 20 else None,
+        "processed_total": frame_id,
+        "decoded_total": frame_id,
+        "dropped_inference_total": 0,
         "end_to_end_fps": round(frame_id / elapsed, 2) if elapsed > 0 else None,
     }
-    return pd.DataFrame(rows), stats
+    columns = ["frame", "pts_sec", "source_epoch", "track_id", "class_name", "confidence",
+               "x1", "y1", "x2", "y2", "center_x", "center_y", "bottom_x", "bottom_y"]
+    return pd.DataFrame(rows, columns=columns), stats
 
 
 def _safe_stem(track_id: int, class_name: str, violation_type: str, event: int) -> str:
@@ -767,7 +725,7 @@ def _save_clips(
     clips_dir.mkdir(parents=True, exist_ok=True)
     thumbs_dir.mkdir(parents=True, exist_ok=True)
 
-    cap = cv2.VideoCapture(str(source))
+    cap = open_capture(source)
     if not cap.isOpened():
         cap.release()
         raise PipelineError("Không mở được video để xuất clip")
@@ -859,9 +817,12 @@ def _save_clips(
 
         ok = item["tmp_path"].is_file() and item["tmp_path"].stat().st_size > 0
         if ok:
-            if not _transcode(item["tmp_path"], item["final_path"]):
+            converted = item["final_path"].with_suffix(".h264.tmp.mp4")
+            if not _transcode(item["tmp_path"], converted):
+                converted.unlink(missing_ok=True)
                 item["tmp_path"].replace(item["final_path"])
             else:
+                converted.replace(item["final_path"])
                 item["tmp_path"].unlink(missing_ok=True)
             ok = item["final_path"].is_file() and item["final_path"].stat().st_size > 0
         else:
@@ -988,52 +949,49 @@ def run_pipeline(
     min_frames: int,
     max_frames: int,
     conf: float,
-    imgsz: int,
+    imgsz: int | tuple[int, int],
     device: str,
+    roi_padding: float | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     job_dir = Path(job_dir)
     pipeline_started = time.perf_counter()
-    source = resolve_media_source(source)
     lanes_path = Path(lanes_path)
-    capture_path = job_dir / "live_capture.mp4"
-    capture_path.unlink(missing_ok=True)
 
     def check_stop() -> None:
         if should_stop is not None and should_stop():
             raise JobCancelled("Đã dừng bởi người dùng")
 
     write_progress(job_dir, "probing", 2, "Đang đọc video")
-    info = probe_video(source)
     lanes = load_lanes(lanes_path)
     check_stop()
+    resolved_device = pick_device(device)
+    if is_stream_source(source):
+        from urllib.parse import urlsplit
+
+        from .live import run_live
+
+        vod = urlsplit(str(source)).path.lower().endswith((".mp4", ".webm", ".mov", ".mkv"))
+        if is_youtube_url(str(source)):
+            status = check_live_status(str(source), timeout=8)
+            if status.get("live") is False:
+                source = status.get("available_recording_url") or source
+                vod = True
+                write_progress(job_dir, "probing", 3, "Livestream offline, chuyển sang video đã đăng")
+        if not vod:
+            return run_live(job_dir, source, lanes, weights=weights, device=resolved_device,
+                            conf=conf, imgsz=imgsz, roi_padding=roi_padding, min_frames=min_frames,
+                            max_frames=max_frames, check_stop=check_stop)
+    source = resolve_media_source(source)
+    info = probe_video(source)
 
     total = info["frame_count"]
-    if is_stream_source(source) or not total:
-        # Stream (RTSP/RTMP/HTTP) không có frame_count cố định -> dùng max_frames.
-        total = int(max_frames) if max_frames else 1
     if max_frames and total:
         total = min(total, int(max_frames))
     if not total:
         total = int(max_frames) if max_frames else 1
 
-    # R2: Nếu là livestream và đã offline, thử chuyển sang recording tự động
-    _try_switch_to_recording = False
-    if is_stream_source(source) and not info.get("frame_count", 0):
-        # Đây có thể là livestream đã kết thúc, kiểm tra xem có recording không
-        from .sources import check_live_status
-        live_check = check_live_status(source)
-        if not live_check.get("live") and live_check.get("available_recording_url"):
-            # Chuyển sang recording URL
-            source = live_check["available_recording_url"]
-            _try_switch_to_recording = True
-            write_progress(
-                job_dir, "tracking", 3,
-                "Livestream offline, chuyển sang video đã đăng"
-            )
-
     write_progress(job_dir, "tracking", 5, "Đang detect + tracking", frame=0)
-    resolved_device = pick_device(device)
 
     def on_frame(frame_id: int) -> None:
         percent = 5 + (frame_id / max(1, total)) * 65
@@ -1046,32 +1004,23 @@ def run_pipeline(
             frame=frame_id,
         )
 
-    try:
-        positions, stats = _detect_and_track(
-            source=source,
-            weights=weights,
-            device=resolved_device,
-            conf=conf,
-            imgsz=imgsz,
-            max_frames=max_frames,
-            total_frames=total,
-            on_frame=on_frame,
-            capture_path=capture_path if is_stream_source(source) else None,
-            should_stop=should_stop,
-        )
-    except JobCancelled:
-        capture_path.unlink(missing_ok=True)
-        raise
+    positions, stats = _detect_and_track(
+        source=source, weights=weights, device=resolved_device, conf=conf, imgsz=imgsz,
+        max_frames=max_frames, total_frames=total, on_frame=on_frame, lanes=lanes,
+        roi_padding=roi_padding, should_stop=should_stop,
+    )
 
     positions.to_csv(job_dir / "vehicle_positions_by_frame.csv", index=False)
     check_stop()
 
     write_progress(job_dir, "rules", 72, "Đang áp dụng rule sai làn")
+    rule_start = time.perf_counter()
     full = assign_lane_names(positions, lanes)
     lane_rules = {lane["name"]: lane.get("allowed_classes") for lane in lanes}
     full = confirm_violations(full, min_frames, lane_rules)
     detail = full[full["confirmed_violation"]].copy()
     summary = summarize_violations(detail)
+    stats["rules_sec"] = time.perf_counter() - rule_start
 
     detail.to_csv(job_dir / "traffic_violations_detail.csv", index=False)
     summary.to_csv(job_dir / "traffic_violations_summary.csv", index=False)
@@ -1079,15 +1028,15 @@ def run_pipeline(
 
     events_meta: list[dict[str, Any]] = []
     meta: dict[str, Any] = {
-        "source": source,
+        "source": "recording" if is_stream_source(source) else source,
         "video": {
             **info,
             "frames_processed": stats["frames_processed"],
-            "is_live": is_stream_source(source),
+            "is_live": False,
         },
         "settings": {
             "weights": weights.name,
-            "device": resolved_device,
+            "device": stats["runtime"]["device"],
             "imgsz": imgsz,
             "conf": conf,
             "min_frames": int(min_frames),
@@ -1123,21 +1072,12 @@ def run_pipeline(
         meta["metrics"]["clips"] = len(events_meta)
         _atomic_json(job_dir / "meta.json", meta)
 
-    clip_source: str | Path = capture_path if capture_path.is_file() else source
-    try:
-        _save_clips(
-            source=clip_source,
-            detail=detail,
-            lanes=lanes,
-            job_dir=job_dir,
-            fps=info["fps"],
-            on_progress=on_clip,
-            on_event=on_event,
-            should_stop=should_stop,
-        )
-    finally:
-        # Bản ghi luồng chỉ dùng để xuất clip, không giữ trong kết quả.
-        capture_path.unlink(missing_ok=True)
+    export_start = time.perf_counter()
+    _save_clips(
+        source=source, detail=detail, lanes=lanes, job_dir=job_dir, fps=info["fps"],
+        on_progress=on_clip, on_event=on_event, should_stop=should_stop,
+    )
+    meta["metrics"]["clips_sec"] = time.perf_counter() - export_start
 
     meta["metrics"]["violation_events"] = len(events_meta)
     meta["metrics"]["clips"] = len(events_meta)

@@ -1,0 +1,644 @@
+{
+  "runs/t2_exp/paired/crop384x320_1": {
+    "hits": 19,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 409,
+        "vehicle": "green_2"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 17,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        2,
+        2
+      ],
+      "passenger_1": [
+        8,
+        8
+      ],
+      "sedan_1": [
+        15,
+        15
+      ],
+      "white_1": [
+        78
+      ],
+      "green_2": [
+        93
+      ],
+      "green_3": [
+        115,
+        115,
+        115
+      ],
+      "gray_1": [
+        144,
+        144
+      ],
+      "green_4": [
+        143,
+        143
+      ],
+      "black_1": [
+        162,
+        175,
+        175
+      ],
+      "blue_2": [
+        225
+      ]
+    }
+  },
+  "runs/t2_exp/paired/crop384x352_1": {
+    "hits": 17,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 25,
+        "vehicle": "passenger_1"
+      },
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 565,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 589,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 15,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        1,
+        1
+      ],
+      "passenger_1": [
+        7
+      ],
+      "sedan_1": [
+        18,
+        18
+      ],
+      "white_1": [
+        71
+      ],
+      "green_2": [
+        85,
+        85
+      ],
+      "green_3": [
+        101,
+        101,
+        101
+      ],
+      "gray_1": [
+        134
+      ],
+      "green_4": [
+        128,
+        160
+      ],
+      "black_1": [
+        167,
+        167
+      ],
+      "blue_2": [
+        213
+      ]
+    }
+  },
+  "runs/t2_exp/paired/crop416_1": {
+    "hits": 18,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 409,
+        "vehicle": "green_2"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 565,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 16,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        2,
+        2
+      ],
+      "passenger_1": [
+        8,
+        8
+      ],
+      "sedan_1": [
+        13,
+        13
+      ],
+      "white_1": [
+        83
+      ],
+      "green_2": [
+        96
+      ],
+      "green_3": [
+        109,
+        109,
+        109
+      ],
+      "gray_1": [
+        146
+      ],
+      "green_4": [
+        134,
+        134
+      ],
+      "black_1": [
+        159,
+        167,
+        167
+      ],
+      "blue_2": [
+        219
+      ]
+    }
+  },
+  "runs/t2_exp/paired/crop416x352_1": {
+    "hits": 19,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 409,
+        "vehicle": "green_2"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 17,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        2,
+        2
+      ],
+      "passenger_1": [
+        6,
+        6
+      ],
+      "sedan_1": [
+        16,
+        16
+      ],
+      "white_1": [
+        107
+      ],
+      "green_2": [
+        119
+      ],
+      "green_3": [
+        148,
+        148,
+        148
+      ],
+      "gray_1": [
+        189,
+        189
+      ],
+      "green_4": [
+        180,
+        180
+      ],
+      "black_1": [
+        200,
+        206,
+        206
+      ],
+      "blue_2": [
+        244
+      ]
+    }
+  },
+  "runs/t2_exp/paired/crop640_1": {
+    "hits": 18,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 409,
+        "vehicle": "green_2"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 565,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 16,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        2,
+        2
+      ],
+      "passenger_1": [
+        7,
+        7
+      ],
+      "sedan_1": [
+        13,
+        13
+      ],
+      "white_1": [
+        90
+      ],
+      "green_2": [
+        103
+      ],
+      "green_3": [
+        131,
+        131,
+        131
+      ],
+      "gray_1": [
+        149
+      ],
+      "green_4": [
+        146,
+        146
+      ],
+      "black_1": [
+        171,
+        173,
+        173
+      ],
+      "blue_2": [
+        219
+      ]
+    }
+  },
+  "runs/t2_exp/paired/full640_1": {
+    "hits": 19,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 409,
+        "vehicle": "green_2"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 17,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        7,
+        7
+      ],
+      "passenger_1": [
+        6,
+        6
+      ],
+      "sedan_1": [
+        21,
+        21
+      ],
+      "white_1": [
+        106
+      ],
+      "green_2": [
+        128
+      ],
+      "green_3": [
+        134,
+        134,
+        134
+      ],
+      "gray_1": [
+        155,
+        155
+      ],
+      "green_4": [
+        154,
+        154
+      ],
+      "black_1": [
+        175,
+        178,
+        178
+      ],
+      "blue_2": [
+        219
+      ]
+    }
+  },
+  "runs/t2_exp/paired/wide384x320_1": {
+    "hits": 19,
+    "samples": 27,
+    "misses": [
+      {
+        "frame": 25,
+        "vehicle": "green_1"
+      },
+      {
+        "frame": 349,
+        "vehicle": "white_1"
+      },
+      {
+        "frame": 493,
+        "vehicle": "green_3"
+      },
+      {
+        "frame": 541,
+        "vehicle": "gray_1"
+      },
+      {
+        "frame": 613,
+        "vehicle": "blue_1"
+      },
+      {
+        "frame": 649,
+        "vehicle": "black_1"
+      },
+      {
+        "frame": 697,
+        "vehicle": "blue_2"
+      },
+      {
+        "frame": 733,
+        "vehicle": "suv_1"
+      }
+    ],
+    "per_class": {
+      "motorbike": {
+        "hits": 17,
+        "samples": 24
+      },
+      "car": {
+        "hits": 2,
+        "samples": 3
+      }
+    },
+    "sampled_id_changes": 1,
+    "ids_by_vehicle": {
+      "green_1": [
+        5
+      ],
+      "passenger_1": [
+        2,
+        2
+      ],
+      "sedan_1": [
+        14,
+        14
+      ],
+      "white_1": [
+        88
+      ],
+      "green_2": [
+        125,
+        125
+      ],
+      "green_3": [
+        139,
+        139,
+        139
+      ],
+      "gray_1": [
+        160,
+        160
+      ],
+      "green_4": [
+        158,
+        158
+      ],
+      "black_1": [
+        180,
+        185,
+        185
+      ],
+      "blue_2": [
+        243
+      ]
+    }
+  }
+}

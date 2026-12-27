@@ -61,7 +61,8 @@ def run_job(job_dir: Path, job: dict[str, Any], settings: Settings) -> dict[str,
         min_frames=int(config["min_frames"]),
         max_frames=int(config["max_frames"]),
         conf=settings.conf,
-        imgsz=settings.imgsz,
+        imgsz=(settings.imgsz, settings.input_width) if settings.input_width else settings.imgsz,
+        roi_padding=settings.roi_padding,
         device=settings.device,
         should_stop=lambda: (job_dir / "cancel").exists(),
     )
@@ -96,10 +97,13 @@ class JobManager:
 
     def stop(self) -> None:
         self._stop.set()
+        for path in self.runs_dir.glob("*/job.json"):
+            if (_read_json(path) or {}).get("status") == "running":
+                (path.parent / "cancel").touch()
         self._queue.put(None)
         thread = self._thread
         if thread is not None:
-            thread.join(timeout=2)
+            thread.join(timeout=12)
 
     def _recover_stale(self) -> None:
         for job_dir in self.runs_dir.iterdir():
