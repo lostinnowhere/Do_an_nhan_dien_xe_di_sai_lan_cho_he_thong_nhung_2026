@@ -17,7 +17,7 @@ const std::vector<std::string>& model_class_names() {
 }
 
 Letterbox letterbox(const cv::Mat& bgr, int imgsz, int width) {
-  if (bgr.empty()) throw std::runtime_error("Frame rỗng");
+  if (bgr.empty()) throw std::runtime_error("Khung hình rỗng");
   if (!width) width = imgsz;
   const int w = bgr.cols;
   const int h = bgr.rows;
@@ -92,7 +92,7 @@ std::vector<Detection> decode_yolo(const float* data, int channels, int anchors,
     const float w = data[2 * anchors + a];
     const float h = data[3 * anchors + a];
 
-    // Đổi toạ độ từ ảnh letterbox về pixel video gốc.
+    // Đổi tọa độ từ ảnh đệm (letterbox) về điểm ảnh của khung hình gốc.
     const float x1 = std::max(0.f, (cx - w / 2.f - pad_x) / scale);
     const float y1 = std::max(0.f, (cy - h / 2.f - pad_y) / scale);
     const float x2 = std::max(0.f, (cx + w / 2.f - pad_x) / scale);
@@ -106,7 +106,7 @@ std::vector<Detection> decode_yolo(const float* data, int channels, int anchors,
     if (det.box.width > 0.f && det.box.height > 0.f) raw.push_back(std::move(det));
   }
 
-  // NMS riêng từng lớp (giống Ultralytics mặc định agnostic=False).
+  // Khử hộp trùng lặp (NMS) riêng từng lớp (giống mặc định của Ultralytics khi agnostic=False).
   std::vector<Detection> result;
   for (int c = 0; c < classes; ++c) {
     std::vector<cv::Rect2f> boxes;
@@ -141,7 +141,7 @@ Detector::Detector(const std::string& model_path, int imgsz, float conf, float i
       iou_(iou),
       threads_(threads) {
   if (imgsz_ <= 0 || imgsz_ % 32 != 0 || width_ <= 0 || width_ % 32 != 0) {
-    throw std::runtime_error("imgsz phải là bội số của 32");
+    throw std::runtime_error("Kích thước ảnh đầu vào (imgsz) phải là bội số của 32");
   }
   Ort::SessionOptions options;
   options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
@@ -152,10 +152,10 @@ Detector::Detector(const std::string& model_path, int imgsz, float conf, float i
   try {
     state_->session = Ort::Session(state_->env, model_path.c_str(), options);
   } catch (const Ort::Exception& exc) {
-    throw std::runtime_error("Không mở được ONNX model: " + std::string(exc.what()));
+    throw std::runtime_error("Không mở được mô hình ONNX: " + std::string(exc.what()));
   }
 
-  // Model export thường cố định kích thước vào (vd 640×640). Báo lỗi rõ ràng
+  // Mô hình xuất ra thường cố định kích thước đầu vào (ví dụ 640×640). Báo lỗi rõ ràng
   // thay vì để ONNX Runtime báo "Got: 416 Expected: 640" khi suy luận.
   const auto input_shape = state_->session.GetInputTypeInfo(0)
                                .GetTensorTypeAndShapeInfo()
@@ -163,7 +163,7 @@ Detector::Detector(const std::string& model_path, int imgsz, float conf, float i
   if (input_shape.size() == 4 && input_shape[2] > 0 && input_shape[3] > 0 &&
       (input_shape[2] != imgsz_ || input_shape[3] != width_)) {
     throw std::runtime_error(
-        "Model ONNX cố định " + std::to_string(input_shape[3]) + "×" +
+        "Mô hình ONNX cố định " + std::to_string(input_shape[3]) + "×" +
         std::to_string(input_shape[2]) + "; dùng --imgsz " +
         std::to_string(input_shape[2]) + "x" + std::to_string(input_shape[3]));
   }
@@ -215,7 +215,7 @@ std::vector<Detection> Detector::infer(const cv::Mat& bgr) {
   const auto info = outputs[0].GetTensorTypeAndShapeInfo();
   const auto out_shape = info.GetShape();
   if (out_shape.size() != 3 || out_shape[0] != 1) {
-    throw std::runtime_error("Output ONNX không như mong đợi [1, 4+C, N]");
+    throw std::runtime_error("Đầu ra ONNX không đúng dạng mong đợi [1, 4+C, N]");
   }
   const float* data = outputs[0].GetTensorData<float>();
   return decode_yolo(data, static_cast<int>(out_shape[1]), static_cast<int>(out_shape[2]),

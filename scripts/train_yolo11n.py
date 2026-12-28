@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Fine-tune YOLO11n 6 lớp xe phổ biến tại Việt Nam.
+"""Tinh chỉnh YOLO11n 6 lớp xe phổ biến tại Việt Nam.
 
-Lớp: bicycle, bus, car, motorbike, truck, van. Dữ liệu tạo bởi
-scripts/prepare_dataset.py từ Kaggle vehicle-detection-dataset (bỏ rickshaw).
+Lớp: bicycle (xe đạp), bus (xe buýt), car (ô tô con), motorbike (xe máy),
+truck (xe tải), van (xe van). Dữ liệu tạo bởi scripts/prepare_dataset.py từ
+bộ Kaggle vehicle-detection-dataset (đã bỏ lớp rickshaw — xe lam/ba bánh).
 
 Ví dụ:
     python scripts/train_yolo11n.py \
@@ -27,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def fake_int8(x, *, weight: bool):
-    """Mô phỏng ConvInteger: W s8 theo kênh ra, X u8 theo từng ảnh (batch triển khai = 1)."""
+    """Mô phỏng ConvInteger: trọng số W dạng số nguyên có dấu 8 bit (s8) theo kênh đầu ra, đầu vào X dạng số nguyên không dấu 8 bit (u8) theo từng ảnh (lô triển khai = 1)."""
     import torch
 
     with torch.no_grad():
@@ -51,7 +52,7 @@ def _qat_conv(layer, x):
 
 
 def enable_qat(trainer):
-    """Chỉ thay forward của bản học sau khi tạo EMA; checkpoint vẫn là YOLO chuẩn."""
+    """Chỉ thay bước lan truyền xuôi của bản học sau khi tạo trọng số trung bình động (EMA); tệp trọng số lưu tạm (checkpoint) vẫn là YOLO chuẩn."""
     from types import MethodType
 
     from torch import nn
@@ -61,14 +62,14 @@ def enable_qat(trainer):
         raise RuntimeError("QAT cần Conv2d đang học và EMA riêng")
     for layer in layers:
         layer.forward = MethodType(_qat_conv, layer)
-    note = f"Dynamic W8A8 fake quant + STE: {len(layers)} Conv2d; validation/checkpoint = EMA float"
+    note = f"Lượng tử hóa giả W8A8 động + STE: {len(layers)} lớp Conv2d; xác thực/tệp trọng số = EMA số thực"
     (Path(trainer.save_dir) / "qat.txt").write_text(note + "\n")
     print(note)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fine-tune YOLO11n 6 lớp")
-    parser.add_argument("--model", type=Path, default=ROOT / "yolo11n.pt")
+    parser = argparse.ArgumentParser(description="Tinh chỉnh YOLO11n 6 lớp")
+    parser.add_argument("--model", type=Path, default=ROOT / "models/yolo11n.pt")
     parser.add_argument("--data", type=Path, default=ROOT / "data/vehicle-detection-6c/data.yaml")
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--imgsz", type=int, default=640)
@@ -80,24 +81,24 @@ def main() -> int:
     parser.add_argument("--project", type=Path, default=ROOT / "runs/lane_v2")
     parser.add_argument("--name", default="yolo11n_6c")
     parser.add_argument("--exist-ok", action="store_true")
-    parser.add_argument("--lr0", type=float, default=None, help="learning rate ban đầu")
-    parser.add_argument("--cos-lr", action="store_true", help="cosine learning rate")
+    parser.add_argument("--lr0", type=float, default=None, help="tốc độ học ban đầu")
+    parser.add_argument("--cos-lr", action="store_true", help="lịch giảm tốc độ học theo hàm côsin")
     parser.add_argument("--optimizer", default=None,
-                        help="optimizer (AdamW, SGD, auto)")
-    parser.add_argument("--lrf", type=float, default=None, help="tỉ lệ LR cuối / LR đầu")
-    parser.add_argument("--warmup-epochs", type=float, default=None)
-    parser.add_argument("--warmup-bias-lr", type=float, default=None)
+                        help="bộ tối ưu (AdamW, SGD hoặc auto tự chọn)")
+    parser.add_argument("--lrf", type=float, default=None, help="tỉ lệ tốc độ học cuối / tốc độ học đầu")
+    parser.add_argument("--warmup-epochs", type=float, default=None, help="số vòng khởi động")
+    parser.add_argument("--warmup-bias-lr", type=float, default=None, help="tốc độ học cho hệ số lệch trong lúc khởi động")
     parser.add_argument("--qat-int8", action="store_true",
-                        help="mô phỏng W8A8 khi học; xuất EMA sang ONNX rồi lượng tử hóa dynamic")
+                        help="mô phỏng lượng tử hóa W8A8 khi huấn luyện; xuất EMA sang ONNX rồi lượng tử hóa động")
     parser.add_argument("--cache", choices=["ram", "disk"], default=None,
-                        help="cache ảnh (ram: hết stall đọc đĩa)")
-    parser.add_argument("--mosaic", type=float, default=None)
-    parser.add_argument("--mixup", type=float, default=None)
+                        help="lưu ảnh vào bộ nhớ đệm (ram: tránh dừng đọc đĩa)")
+    parser.add_argument("--mosaic", type=float, default=None, help="tỉ lệ ghép ảnh Mosaic")
+    parser.add_argument("--mixup", type=float, default=None, help="tỉ lệ trộn cặp ảnh MixUp")
     parser.add_argument("--degrees", type=float, default=None)
     parser.add_argument("--fliplr", type=float, default=None)
     parser.add_argument("--flipud", type=float, default=None)
     parser.add_argument("--close-mosaic", type=int, default=None,
-                        help="epoch tắt mosaic trước khi kết thúc")
+                        help="vòng tắt ghép ảnh Mosaic trước khi kết thúc")
     args = parser.parse_args()
 
     from ultralytics import YOLO
@@ -107,7 +108,7 @@ def main() -> int:
     model = YOLO(str(args.model))
     if args.qat_int8:
         if args.model.suffix != ".pt" or "," in args.device:
-            parser.error("--qat-int8 cần checkpoint .pt và một thiết bị")
+            parser.error("--qat-int8 cần tệp trọng số .pt và một thiết bị")
         model.add_callback("on_train_start", enable_qat)
     extra = {}
     if args.lr0 is not None:
@@ -153,8 +154,8 @@ def main() -> int:
         **extra,
     )
     save_dir = Path(result.save_dir)
-    print(f"Saved run: {save_dir}")
-    print(f"Best weights: {save_dir / 'weights' / 'best.pt'}")
+    print(f"Đã lưu lượt chạy: {save_dir}")
+    print(f"Trọng số tốt nhất: {save_dir / 'weights' / 'best.pt'}")
     return 0
 
 

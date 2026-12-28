@@ -1,4 +1,4 @@
-"""Chạy luồng sản xuất với file phát theo PTS hoặc camera mẫu."""
+"""Chạy luồng sản xuất với tệp phát lại theo mốc thời gian trình chiếu (PTS) hoặc camera mẫu."""
 
 import argparse
 import json
@@ -21,9 +21,9 @@ if __name__ == "__main__":
     parser.add_argument("--conf", type=float, default=.25)
     args = parser.parse_args()
     if args.replay and not args.replay.is_file():
-        parser.error("Không có file replay")
+        parser.error("Không có tệp phát lại")
     source = (args.replay or
-              json.loads(Path("results/sample_sources.json").read_text())[0]["url"])
+              json.loads(Path("samples/sample_sources.json").read_text())[0]["url"])
     args.out.mkdir(parents=True, exist_ok=False)
     start = time.perf_counter()
 

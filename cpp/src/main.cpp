@@ -19,6 +19,20 @@
 
 namespace fs = std::filesystem;
 
+namespace {
+
+std::string vehicle_label(const std::string& name) {
+  if (name == "bicycle") return "Xe đạp";
+  if (name == "bus") return "Xe buýt";
+  if (name == "car") return "Ô tô";
+  if (name == "motorbike") return "Xe máy";
+  if (name == "truck") return "Xe tải";
+  if (name == "van") return "Xe van";
+  return name;
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
   try {
     const AppConfig cfg = parse_args(argc, argv);
@@ -47,7 +61,7 @@ int main(int argc, char** argv) {
         original = frame.size();
         roi = cfg.roi_padding < 0 ? cv::Rect(cv::Point(), original)
                                   : lane_roi(lanes, original, cfg.roi_padding);
-        std::cout << "ROI: " << roi << " tensor HxW: " << cfg.imgsz << "x" << cfg.width << "\n";
+        std::cout << "Vùng quan tâm (ROI): " << roi << " · kích thước tensor (cao × rộng): " << cfg.imgsz << " × " << cfg.width << "\n";
       }
       if (original != frame.size()) throw std::runtime_error("Kích thước video thay đổi");
       auto detections = detector.infer(frame(roi));
@@ -62,7 +76,7 @@ int main(int argc, char** argv) {
           if (is_vehicle_class(det.class_name)) detect_counts[det.class_name] += 1;
         }
         if (frame_id % 10 == 0) {
-          std::cout << "Frame " << frame_id << "/" << cfg.max_frames << "\n";
+          std::cout << "Khung hình " << frame_id << "/" << cfg.max_frames << "\n";
         }
         continue;
       }
@@ -90,8 +104,8 @@ int main(int argc, char** argv) {
       }
 
       if (frame_id % 10 == 0) {
-        std::cout << "Frame " << frame_id << "/" << cfg.max_frames << " · "
-                  << rows.size() << " detection\n";
+        std::cout << "Khung hình " << frame_id << "/" << cfg.max_frames << " · "
+                  << rows.size() << " lượt phát hiện\n";
       }
     }
     cap.release();
@@ -101,18 +115,18 @@ int main(int argc, char** argv) {
       std::string distribution;
       for (const auto& [name, count] : detect_counts) {
         total += count;
-        distribution += name + "=" + std::to_string(count) + " ";
+         distribution += vehicle_label(name) + "=" + std::to_string(count) + " ";
       }
       const double seconds = std::chrono::duration<double>(
                                  std::chrono::steady_clock::now() - detect_started).count();
       const double fps = seconds > 0 ? frame_id / seconds : 0.0;
-      std::cout << "Detect-only: " << frame_id << " frame · " << total
-                << " detection · " << distribution << "\n";
-      std::cout << "Thời gian: " << seconds << " s · " << fps << " FPS\n";
+      std::cout << "Chỉ phát hiện: " << frame_id << " khung hình · " << total
+                << " lượt phát hiện · " << distribution << "\n";
+      std::cout << "Thời gian: " << seconds << " giây · " << fps << " khung hình/giây\n";
       return 0;
     }
 
-    if (!frame_id) throw std::runtime_error("Không đọc được frame");
+    if (!frame_id) throw std::runtime_error("Không đọc được khung hình");
 
     confirm_violations(rows, cfg.min_frames);
     std::vector<DetRow> detail;
@@ -132,10 +146,10 @@ int main(int argc, char** argv) {
     for (const auto& row : rows) tracks.insert(row.track_id);
     for (const auto& row : detail) violation_tracks.insert(row.track_id);
 
-    std::cout << "Xong: " << frame_id << " frame · " << rows.size() << " detection · "
-              << tracks.size() << " track · " << violation_tracks.size()
-              << " track vi phạm · " << detail.size() << " frame vi phạm · "
-              << clips << " clip\n";
+    std::cout << "Hoàn tất: " << frame_id << " khung hình · " << rows.size() << " lượt phát hiện · "
+              << tracks.size() << " mã theo dõi · " << violation_tracks.size()
+              << " mã theo dõi được đánh dấu · " << detail.size() << " khung hình được đánh dấu · "
+              << clips << " đoạn video\n";
     std::cout << "Kết quả: " << cfg.out_dir << "\n";
     return 0;
   } catch (const std::exception& exc) {

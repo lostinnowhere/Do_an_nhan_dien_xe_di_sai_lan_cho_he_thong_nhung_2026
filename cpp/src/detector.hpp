@@ -6,15 +6,15 @@
 
 #include <opencv2/core.hpp>
 
-// Một detection thô từ YOLO.
+// Một kết quả phát hiện thô từ YOLO.
 struct Detection {
   int class_id = -1;
   std::string class_name;
   float score = 0.f;
-  cv::Rect2f box;  // x, y, w, h theo pixel video gốc
+  cv::Rect2f box;  // x, y, w, h theo điểm ảnh của khung hình gốc
 };
 
-// Ảnh đã resize + pad về H x W, kèm tham số để đổi toạ độ ngược lại.
+// Ảnh đã thay đổi kích thước và đệm (letterbox) về chiều cao × chiều rộng, kèm tham số để đổi tọa độ ngược lại.
 struct Letterbox {
   cv::Mat image;
   float scale = 1.f;
@@ -24,17 +24,17 @@ struct Letterbox {
 
 Letterbox letterbox(const cv::Mat& bgr, int imgsz, int width = 0);
 
-// Decode output YOLO11 [1, 4+C, N] + NMS. Tách riêng để unit test không cần model.
+// Giải mã đầu ra YOLO11 [1, 4+C, N] và khử hộp trùng lặp (NMS). Tách riêng để kiểm thử đơn vị không cần mô hình.
 std::vector<Detection> decode_yolo(const float* data, int channels, int anchors,
                                    int imgsz, float scale, float pad_x, float pad_y,
                                    float conf, float iou,
                                    const std::vector<std::string>& names);
 
-// NMS greedy theo điểm số; trả về chỉ số các box được giữ.
+// Khử hộp trùng lặp tham lam (NMS) theo điểm số; trả về chỉ số các khung bao được giữ.
 std::vector<int> nms(const std::vector<cv::Rect2f>& boxes,
                      const std::vector<float>& scores, float iou_threshold);
 
-// Tên lớp theo đúng thứ tự output của model YOLOv11n fine-tune 6 lớp.
+// Tên lớp theo đúng thứ tự đầu ra của mô hình YOLO11n đã tinh chỉnh 6 lớp.
 const std::vector<std::string>& model_class_names();
 
 class Detector {

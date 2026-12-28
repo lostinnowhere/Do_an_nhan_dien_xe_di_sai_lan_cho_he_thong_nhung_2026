@@ -1,7 +1,7 @@
-"""Quantize ONNX YOLO sang INT8 để chạy nhẹ hơn trên CPU/ARM.
+"""Lượng tử hóa mô hình ONNX YOLO sang INT8 (số nguyên 8 bit) để chạy nhẹ hơn trên bộ xử lý trung tâm (CPU) hoặc ARM.
 
-- dynamic (mặc định): đã kiểm chứng, mAP50 gần FP32.
-- static: cần ảnh hiệu chuẩn, đang thử nghiệm (kiểm tra lại trước khi dùng).
+- dynamic (động, mặc định): đã kiểm chứng, mAP50 gần với FP32 (số thực 32 bit).
+- static (tĩnh, lượng tử hóa sau huấn luyện PTQ): cần ảnh hiệu chuẩn, đang thử nghiệm (kiểm tra lại trước khi dùng).
 
 Cần: pip install onnxruntime onnx (static thêm opencv-python numpy)
 Dùng:
@@ -20,14 +20,14 @@ from pathlib import Path
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Quantize động hoặc tĩnh ONNX sang INT8")
+    parser = argparse.ArgumentParser(description="Lượng tử hóa động hoặc tĩnh mô hình ONNX sang INT8")
     parser.add_argument("--input", type=Path, default=Path("yolo11n.onnx"))
     parser.add_argument("--output", type=Path, default=Path("yolo11n.int8.onnx"))
     parser.add_argument(
         "--mode",
         choices=["dynamic", "static"],
         default="dynamic",
-        help="dynamic = không cần dữ liệu; static = cần ảnh hiệu chuẩn từ train",
+        help="dynamic = không cần dữ liệu; static = cần ảnh hiệu chuẩn từ tập huấn luyện",
     )
     parser.add_argument(
         "--calibration-dir",
@@ -35,13 +35,13 @@ def main() -> int:
         help="Thư mục ảnh hiệu chuẩn cho --mode static",
     )
     parser.add_argument("--calibration-count", type=int, default=100)
-    parser.add_argument("--calibration-list", type=Path, help="Dùng toàn bộ danh sách tên ảnh train")
+    parser.add_argument("--calibration-list", type=Path, help="Dùng toàn bộ danh sách tên ảnh trong tập huấn luyện")
     parser.add_argument("--keep-edges", action="store_true",
-                        help="Dynamic hỗn hợp: giữ Conv đầu, các đầu ra detect và DFL ở FP32")
+                        help="Dynamic hỗn hợp: giữ lớp tích chập đầu, các đầu ra phát hiện và nhánh DFL ở FP32")
     args = parser.parse_args()
 
     if not args.input.is_file():
-        raise SystemExit(f"Không tìm thấy model: {args.input}")
+        raise SystemExit(f"Không tìm thấy tệp mô hình: {args.input}")
     if args.output.exists():
         parser.error(f"Đã có {args.output}; chọn tên khác")
     try:
@@ -61,7 +61,7 @@ def main() -> int:
         if args.keep_edges:
             parser.error("--keep-edges chỉ dùng cho dynamic")
         if args.calibration_dir is None or not args.calibration_dir.is_dir():
-            raise SystemExit("--mode static cần --calibration-dir có ảnh")
+            raise SystemExit("--mode static cần --calibration-dir chứa ảnh")
         try:
             import cv2
             import numpy as np
@@ -73,7 +73,7 @@ def main() -> int:
             )
         except ImportError as exc:
             raise SystemExit(
-                "Cần onnxruntime, onnx, opencv-python, numpy cho static quantization"
+                "Cần onnxruntime, onnx, opencv-python, numpy cho lượng tử hóa tĩnh"
             ) from exc
 
         session = ort.InferenceSession(str(args.input), providers=["CPUExecutionProvider"])
@@ -82,7 +82,7 @@ def main() -> int:
         if args.calibration_list:
             names = args.calibration_list.read_text().splitlines()
             if any(Path(name).name != name or not name for name in names):
-                parser.error("Danh sách chỉ chứa tên ảnh trong thư mục train")
+                parser.error("Danh sách chỉ chứa tên ảnh trong thư mục huấn luyện")
             image_paths = [args.calibration_dir / name for name in names]
         else:
             image_paths = sorted(args.calibration_dir.glob("*.jpg"))[:max(1, args.calibration_count)]
@@ -121,10 +121,10 @@ def main() -> int:
             weight_type=QuantType.QInt8,
             activation_type=QuantType.QUInt8,
         )
-        note = f"static, hiệu chuẩn {len(image_paths)} ảnh"
+        note = f"tĩnh, hiệu chuẩn {len(image_paths)} ảnh"
         print(
-            "CẢNH BÁO: static PTQ là thử nghiệm (đã có trường hợp model cho 0 "
-            "detection). Kiểm tra bằng scripts/evaluate_yolo.py trước khi dùng."
+            "CẢNH BÁO: lượng tử hóa tĩnh sau huấn luyện (PTQ) là thử nghiệm (đã có trường hợp "
+            "mô hình không phát hiện được đối tượng nào). Kiểm tra bằng scripts/evaluate_yolo.py trước khi dùng."
         )
     else:
         from onnxruntime.quantization import quantize_dynamic
@@ -135,7 +135,7 @@ def main() -> int:
             excluded = [conv[0], *(name for name in conv if name.endswith(".2/Conv") or "/dfl/" in name)]
             if len(excluded) != 8:
                 parser.error("Không nhận diện đủ 8 lớp biên YOLO11n")
-            print("FP32:", excluded)
+            print("Giữ ở FP32:", excluded)
         quantize_dynamic(
             str(args.input),
             str(args.output),
@@ -144,13 +144,13 @@ def main() -> int:
             reduce_range=False,
             nodes_to_exclude=excluded,
         )
-        note = "dynamic"
+        note = "động"
 
     onnx.checker.check_model(str(args.output))
     before = args.input.stat().st_size
     after = args.output.stat().st_size
     print(
-        f"Đã quantize ({note}): {args.input} ({before / 1e6:.1f} MB) -> "
+        f"Đã lượng tử hóa ({note}): {args.input} ({before / 1e6:.1f} MB) -> "
         f"{args.output} ({after / 1e6:.1f} MB)"
     )
     return 0

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Chọn ảnh MIO-TCD Localization (truck/van/motorbike) thành manifest phụ.
+"""Chọn ảnh MIO-TCD Localization (xe tải, xe van, xe máy) thành tệp kê khai phụ.
 
 Nguồn: MIO-TCD Localization (CC BY-NC-SA 4.0), nhãn gt_train.csv và ảnh trong
 MIO-TCD-Localization.tar. Script lọc ảnh chỉ chứa các lớp ánh xạ an toàn sang 6
-lớp LaneGuard, chọn mẫu phân tầng theo lớp yếu, khử gần trùng bằng dHash và ghi
-manifest CSV để `scripts/prepare_dataset.py --extra-manifest` trộn vào train.
+lớp xe của dự án, chọn mẫu phân tầng theo lớp yếu, khử gần trùng bằng băm ảnh
+sai khác (dHash) và ghi tệp kê khai CSV để `scripts/prepare_dataset.py
+--extra-manifest` trộn vào tập huấn luyện.
 
 Cách dùng:
     python scripts/import_mio_tcd.py \
@@ -32,8 +33,8 @@ SOURCE = "MIO-TCD Localization"
 LICENSE = "CC BY-NC-SA 4.0"
 ANNOTATION_VERSION = "gt_train-2016"
 
-# Nhãn ngoài -> lớp LaneGuard. pickup_truck, motorized_vehicle,
-# non-motorized_vehicle, pedestrian không được map tự động (loại cả ảnh).
+# Nhãn nguồn -> lớp xe của dự án. pickup_truck, motorized_vehicle,
+# non-motorized_vehicle, pedestrian không được ánh xạ tự động (loại cả ảnh).
 CLASS_MAP = {
     "bicycle": "bicycle",
     "bus": "bus",
@@ -129,12 +130,12 @@ def extract_images(archive: Path, selected: set[str], out_images: Path) -> dict[
             found[stem] = target
     missing = sorted(selected - set(found))
     if missing:
-        raise SystemExit(f"Thiếu {len(missing)} ảnh trong archive, ví dụ {missing[:5]}")
+        raise SystemExit(f"Thiếu {len(missing)} ảnh trong tệp nén, ví dụ {missing[:5]}")
     return found
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Tạo manifest phụ MIO-TCD cho LaneGuard")
+    parser = argparse.ArgumentParser(description="Tạo tệp kê khai phụ MIO-TCD cho dự án")
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=ROOT / "data/mio-tcd-extra")
@@ -143,7 +144,7 @@ def main() -> int:
     parser.add_argument("--truck", type=int, default=400)
     parser.add_argument("--motorbike", type=int, default=150)
     parser.add_argument("--max-hamming", type=int, default=5,
-                        help="loại ảnh có dHash cách ảnh đã giữ <= ngưỡng này")
+                        help="loại ảnh có khoảng cách dHash tới ảnh đã giữ ≤ ngưỡng này")
     parser.add_argument("--max-images", type=int, default=900,
                         help="giới hạn số ảnh giữ lại sau khử trùng (0 = không giới hạn)")
     args = parser.parse_args()
@@ -249,10 +250,10 @@ def main() -> int:
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(
-        f"Giữ {len(kept)}/{len(selected)} ảnh, {len(rows)} box, "
+        f"Giữ {len(kept)}/{len(selected)} ảnh, {len(rows)} khung bao, "
         f"loại {len(dropped_dups)} gần trùng: {dict(sorted(class_counts.items()))}"
     )
-    print(f"Manifest: {manifest}")
+    print(f"Tệp kê khai: {manifest}")
     return 0
 
 

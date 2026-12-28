@@ -1,0 +1,50 @@
+{
+  "weights": "yolo11n_6c_ft_int8_640.onnx",
+  "split": "test",
+  "imgsz": 640,
+  "conf": 0.001,
+  "device": "cpu",
+  "precision": 0.7386,
+  "recall": 0.4776,
+  "f1": 0.5801,
+  "mAP50": 0.5342,
+  "mAP50-95": 0.3572,
+  "per_class": {
+    "bicycle": {
+      "mAP50-95": 0.4637,
+      "precision": 0.7154,
+      "recall": 0.6604,
+      "mAP50": 0.7047
+    },
+    "bus": {
+      "mAP50-95": 0.4683,
+      "precision": 0.7717,
+      "recall": 0.6885,
+      "mAP50": 0.7109
+    },
+    "car": {
+      "mAP50-95": 0.617,
+      "precision": 0.8432,
+      "recall": 0.7487,
+      "mAP50": 0.8221
+    },
+    "motorbike": {
+      "mAP50-95": 0.4787,
+      "precision": 0.7498,
+      "recall": 0.6507,
+      "mAP50": 0.7281
+    },
+    "truck": {
+      "mAP50-95": 0.0436,
+      "precision": 1.0,
+      "recall": 0.0,
+      "mAP50": 0.1153
+    },
+    "van": {
+      "mAP50-95": 0.0721,
+      "precision": 0.3515,
+      "recall": 0.1174,
+      "mAP50": 0.1241
+    }
+  }
+}

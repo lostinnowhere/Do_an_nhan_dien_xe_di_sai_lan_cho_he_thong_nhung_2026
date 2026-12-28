@@ -1,4 +1,4 @@
-"""Đo ROI trên cùng frame, gồm cả thời gian xuất bằng chứng. Chạy python -m scripts.benchmark_roi."""
+"""Đo vùng quan tâm (ROI) trên cùng khung hình, gồm cả thời gian xuất bằng chứng. Chạy python -m scripts.benchmark_roi."""
 
 import argparse
 import hashlib
@@ -23,8 +23,8 @@ from webapp.pipeline import (
     load_lanes,
 )
 
-VIDEO = Path("20221003-115037.mp4")
-LANES = Path("results/lanes.json")
+VIDEO = Path("samples/20221003-115037.mp4")
+LANES = Path("samples/lanes.json")
 SHAPES = {
     "full640": (640, None), "crop640": (640, .05), "crop416": (416, .05),
     "crop384x352": ((384, 352), .05), "crop384x320": ((384, 320), .05),
@@ -53,7 +53,7 @@ def run(name, destination, limit):
             begin = time.perf_counter()
             ok, frame = cap.read()
             if not ok:
-                raise RuntimeError(f"Thiếu frame {i}")
+                raise RuntimeError(f"Thiếu khung hình {i}")
             pts = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
             decoded = time.perf_counter()
             observations, times = tracker(frame, i, 0, pts)
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     parser.add_argument("--cases", nargs="+", choices=SHAPES, default=list(SHAPES))
     args = parser.parse_args()
     if args.limit and args.limit <= 20:
-        parser.error("Cần hơn 20 frame khởi động")
+        parser.error("Cần hơn 20 khung hình khởi động")
     args.out.mkdir(parents=True, exist_ok=False)
     meta = {"commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
             "python": platform.python_version(), "opencv": cv2.__version__,

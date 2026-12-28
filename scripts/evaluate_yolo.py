@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Đánh giá YOLO (.pt hoặc .onnx) trên tập test/val và ghi JSON/CSV.
+"""Đánh giá YOLO (.pt hoặc .onnx) trên tập kiểm thử/xác thực và ghi JSON/CSV.
 
-P/R do validator chọn theo đường cong; --op-metrics chấm ở conf cố định.
-Dùng Ultralytics validator để cùng thang đo với lúc train.
+Tỷ lệ đúng (Precision) và tỷ lệ phát hiện (Recall) do bộ kiểm định chọn theo
+đường cong; --op-metrics đánh giá ở ngưỡng tin cậy cố định. Dùng bộ kiểm định
+Ultralytics để cùng thang đo với lúc huấn luyện.
 
 Ví dụ:
     python scripts/evaluate_yolo.py \
@@ -68,7 +69,7 @@ def _metrics_payload(weights: Path, metrics, split: str, conf: float, imgsz: int
 
 
 def _dataset_split(data_yaml: Path, split: str) -> Path:
-    """Trả về thư mục ảnh của split từ data.yaml."""
+    """Trả về thư mục ảnh của tập dữ liệu theo data.yaml."""
     import yaml
 
     payload = yaml.safe_load(data_yaml.read_text(encoding="utf-8"))
@@ -82,10 +83,10 @@ def _dataset_split(data_yaml: Path, split: str) -> Path:
 
 
 def _count_mape(model, data_yaml: Path, split: str, imgsz: int, conf: float, device: str) -> dict:
-    """MAPE đếm xe theo lớp: số detection (conf vận hành) so với số nhãn thật.
+    """MAPE đếm xe theo lớp: số khung bao dự đoán (ở ngưỡng tin cậy vận hành) so với số hộp nhãn thật.
 
     Giống công thức MAPE trong báo cáo tham chiếu (sai số số lượng xe),
-    nhưng đếm trên toàn split ảnh thay vì một video.
+    nhưng đếm trên toàn bộ tập ảnh thay vì một video.
     """
     from collections import Counter
 
@@ -152,7 +153,7 @@ def _operating_metrics(
     nms_iou: float = 0.7,
     square: bool = False,
 ) -> dict:
-    """P/R/F1 vi mô tại đúng ngưỡng conf vận hành, khớp greedy IoU >= iou_match."""
+    """Tỷ lệ đúng/tỷ lệ phát hiện/F1 toàn tập tại đúng ngưỡng tin cậy vận hành, ghép tham lam theo IoU ≥ iou_match."""
     from collections import Counter, defaultdict
 
     from PIL import Image
@@ -249,7 +250,7 @@ def _operating_metrics(
 
 
 def count_from_matches(metrics: dict) -> dict:
-    """Tận dụng lượt predict đã khớp: số box dự đoán = TP + FP."""
+    """Tận dụng lượt dự đoán đã ghép cặp: số khung bao dự đoán = TP (đúng) + FP (sai)."""
     classes = {}
     errors = []
     for name, row in metrics["per_class"].items():
@@ -265,7 +266,7 @@ def count_from_matches(metrics: dict) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Đánh giá YOLO trên tập test/val")
+    parser = argparse.ArgumentParser(description="Đánh giá YOLO trên tập kiểm thử/xác thực")
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--data", type=Path, default=ROOT / "data/vehicle-detection-6c/data.yaml")
     parser.add_argument("--split", choices=["val", "valid", "test"], default="test")
@@ -275,13 +276,13 @@ def main() -> int:
     parser.add_argument("--conf", type=float, default=0.001)
     parser.add_argument("--iou", type=float, default=0.6)
     parser.add_argument("--device", default=None,
-                        help="0, cpu, ... (mặc định: GPU nếu có, không thì cpu)")
+                        help="0, cpu,... (mặc định: dùng GPU nếu có, nếu không dùng CPU)")
     parser.add_argument("--count-mape", action="store_true",
-                        help="thêm MAPE đếm xe theo lớp (accuracy = 1 - MAPE)")
+                        help="thêm MAPE (sai số đếm xe theo lớp); độ chính xác = 1 - MAPE")
     parser.add_argument("--count-conf", type=float, default=0.25)
     parser.add_argument("--op-metrics", action="store_true",
-                        help="thêm P/R/F1 vi mô tại đúng ngưỡng --count-conf, khớp IoU 0.5")
-    parser.add_argument("--square", action="store_true", help="Cùng tensor vuông cho PT và ONNX")
+                        help="thêm tỷ lệ đúng/tỷ lệ phát hiện/F1 toàn tập tại đúng ngưỡng --count-conf, ghép theo IoU 0,5")
+    parser.add_argument("--square", action="store_true", help="Dùng cùng đầu vào vuông cho PyTorch và ONNX")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
@@ -289,7 +290,7 @@ def main() -> int:
     from ultralytics import YOLO
 
     if not args.weights.is_file():
-        raise SystemExit(f"Không tìm thấy weights: {args.weights}")
+        raise SystemExit(f"Không tìm thấy tệp trọng số: {args.weights}")
     device = args.device or ("0" if torch.cuda.is_available() else "cpu")
     model = YOLO(str(args.weights), task="detect")
     metrics = model.val(

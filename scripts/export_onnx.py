@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Export YOLO11n 6 lớp sang ONNX FP32 (mặc định imgsz 640, batch 1).
+"""Xuất mô hình YOLO11n 6 lớp sang ONNX dạng FP32 (số thực 32 bit; mặc định kích thước ảnh 640, lô 1 ảnh).
 
-Sau bước này dùng scripts/quantize_onnx.py để tạo bản INT8.
+Sau bước này dùng scripts/quantize_onnx.py để tạo bản INT8 (số nguyên 8 bit).
 
 Ví dụ:
     python scripts/export_onnx.py \
@@ -20,19 +20,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Export YOLO sang ONNX FP32")
+    parser = argparse.ArgumentParser(description="Xuất mô hình YOLO sang ONNX dạng FP32")
     parser.add_argument("--weights", type=Path, default=ROOT / "models/yolo11n_6c.pt")
     parser.add_argument("--output", type=Path, default=ROOT / "models/yolo11n_6c_640.onnx")
-    parser.add_argument("--imgsz", type=int, nargs="+", default=[640], help="H hoặc H W, bội số 32")
+    parser.add_argument("--imgsz", type=int, nargs="+", default=[640], help="Chiều cao H hoặc H W (cao × rộng), bội số của 32")
     parser.add_argument("--opset", type=int, default=12)
     args = parser.parse_args()
 
     from ultralytics import YOLO
 
     if not args.weights.is_file():
-        raise SystemExit(f"Không tìm thấy weights: {args.weights}")
+        raise SystemExit(f"Không tìm thấy tệp trọng số: {args.weights}")
     if len(args.imgsz) not in (1, 2) or any(n < 32 or n % 32 for n in args.imgsz):
-        parser.error("--imgsz cần H hoặc H W, bội số dương của 32")
+        parser.error("--imgsz cần H hoặc H W (cao × rộng), bội số dương của 32")
     if args.output.exists():
         parser.error(f"Đã có {args.output}; dùng tên mới để giữ kết quả cũ")
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -44,7 +44,7 @@ def main() -> int:
             simplify=True, opset=args.opset, device="cpu",
         ))
         shutil.copy2(exported, args.output)
-    print(f"ONNX FP32: {args.output} ({args.output.stat().st_size / 1e6:.1f} MB)")
+    print(f"Đã xuất ONNX FP32: {args.output} ({args.output.stat().st_size / 1e6:.1f} MB)")
     return 0
 
 

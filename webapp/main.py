@@ -58,7 +58,7 @@ async def _save_upload(upload: UploadFile, destination: Path, max_bytes: int) ->
                 )
             handle.write(chunk)
     if total == 0:
-        raise HTTPException(status_code=400, detail="File video rỗng")
+        raise HTTPException(status_code=400, detail="Tệp video rỗng")
     return total
 
 
@@ -85,13 +85,13 @@ def _get_job(manager: JobManager, job_id: str) -> dict[str, Any]:
     try:
         return manager.get(job_id)
     except JobNotFound as exc:
-        raise HTTPException(status_code=404, detail="Không tìm thấy job") from exc
+        raise HTTPException(status_code=404, detail="Không tìm thấy phiên xử lý") from exc
 
 
 def _get_done_job(manager: JobManager, job_id: str) -> dict[str, Any]:
     job = _get_job(manager, job_id)
     if job["status"] != "done":
-        raise HTTPException(status_code=409, detail="Job chưa hoàn tất")
+        raise HTTPException(status_code=409, detail="Phiên xử lý chưa hoàn tất")
     return job
 
 
@@ -99,10 +99,10 @@ def _job_file(
     manager: JobManager, job_id: str, filename: str, pattern: re.Pattern[str], subdir: str
 ) -> Path:
     if not pattern.fullmatch(filename):
-        raise HTTPException(status_code=404, detail="File không hợp lệ")
+        raise HTTPException(status_code=404, detail="Tệp không hợp lệ")
     path = manager.job_dir(job_id) / subdir / filename
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="Không tìm thấy file")
+        raise HTTPException(status_code=404, detail="Không tìm thấy tệp")
     return path
 
 
@@ -114,7 +114,7 @@ def _parse_lanes_json(raw: str) -> list[dict[str, Any]] | None:
         return validate_lanes(json.loads(text))
     except json.JSONDecodeError as exc:
         raise HTTPException(
-            status_code=400, detail=f"lanes_json không phải JSON hợp lệ: {exc}"
+            status_code=400, detail=f"Dữ liệu làn trong trường lanes_json không phải JSON hợp lệ: {exc}"
         ) from exc
 
 
@@ -134,14 +134,14 @@ def _maybe_scale_lanes(
 
 def _validate_min_frames(value: int) -> int:
     if not 3 <= int(value) <= 300:
-        raise HTTPException(status_code=400, detail="min_frames phải trong khoảng 3..300")
+        raise HTTPException(status_code=400, detail="Số khung hình liên tiếp tối thiểu (min_frames) phải từ 3 đến 300")
     return int(value)
 
 
 def _resolve_max_frames(value: int, min_frames: int, settings: Settings) -> int:
     requested = int(value or 0)
     if requested < 0:
-        raise HTTPException(status_code=400, detail="max_frames phải >= 0")
+        raise HTTPException(status_code=400, detail="Số khung hình tối đa (max_frames) phải bằng 0 hoặc là số dương")
     if requested == 0:
         return 0
     if settings.max_frames > 0:
@@ -149,7 +149,7 @@ def _resolve_max_frames(value: int, min_frames: int, settings: Settings) -> int:
     if requested < min_frames:
         raise HTTPException(
             status_code=400,
-            detail="max_frames phải lớn hơn hoặc bằng min_frames (hoặc 0 = không giới hạn)",
+            detail="Số khung hình tối đa (max_frames) phải bằng 0 để không giới hạn hoặc không nhỏ hơn số khung hình tối thiểu (min_frames)",
         )
     return requested
 
@@ -269,7 +269,7 @@ def create_app(
         if str(url).strip() not in allowed:
             raise HTTPException(
                 status_code=400,
-                detail="URL không nằm trong danh sách nguồn mẫu",
+                detail="Địa chỉ nguồn không nằm trong danh sách camera được cấu hình",
             )
         return await asyncio.to_thread(
             check_live_status, str(url).strip(), settings.live_timeout
@@ -310,6 +310,7 @@ def create_app(
         try:
             job = manager.create_sample_job(
                 lanes=custom_lanes,
+                lane_reference=(lanes_width, lanes_height),
                 min_frames=requested_min,
                 max_frames=requested_max,
             )
@@ -319,7 +320,7 @@ def create_app(
 
     @app.post("/api/jobs", status_code=202)
     async def create_job(
-        video: UploadFile | None = File(None),  # noqa: B008 - FastAPI dependency pattern
+        video: UploadFile | None = File(None),  # noqa: B008 - mẫu phụ thuộc của FastAPI
         source: str = Form(""),
         lanes_json: str = Form(""),
         lanes_width: int = Form(0),
@@ -332,7 +333,7 @@ def create_app(
         if camera_mode and not is_stream_source(camera_source):
             raise HTTPException(
                 status_code=400,
-                detail="source phải là rtsp://, rtmp://, http:// hoặc https://",
+                detail="Nguồn (trường source) phải là địa chỉ RTSP, RTMP, HTTP hoặc HTTPS",
             )
 
         if camera_mode:
@@ -340,7 +341,7 @@ def create_app(
         elif video is None:
             raise HTTPException(
                 status_code=400,
-                detail="Cần upload video hoặc truyền source RTSP camera.",
+                detail="Cần tải video lên hoặc cung cấp địa chỉ camera trong trường source (RTSP, RTMP, HTTP hoặc HTTPS).",
             )
         else:
             filename = _safe_upload_name(video.filename)
@@ -351,7 +352,7 @@ def create_app(
                 )
 
         min_frames_value = _validate_min_frames(min_frames)
-        # 0 = không giới hạn (live chạy đến khi bấm Dừng / đóng tab).
+        # 0 = không giới hạn (nguồn trực tiếp chạy đến khi bấm Dừng hoặc đóng trang).
         requested_max = _resolve_max_frames(max_frames, min_frames_value, settings)
 
         custom_lanes = _parse_lanes_json(lanes_json)
@@ -360,6 +361,7 @@ def create_app(
             video_name=filename,
             source="camera" if camera_mode else "upload",
             source_ref=camera_source,
+            lane_reference=(lanes_width, lanes_height),
             config={
                 "min_frames": min_frames_value,
                 "max_frames": requested_max,
@@ -374,7 +376,11 @@ def create_app(
         job_dir = settings.runs_dir / job["id"]
 
         try:
-            if camera_mode:
+            if "lane_reference" in job["config"]:
+                # Tránh mở thử một luồng khác trước khi chọn độ phân giải theo làn.
+                width, height = job["config"]["lane_reference"]
+                info = {"width": width, "height": height}
+            elif camera_mode:
                 info = probe_video(resolve_media_source(camera_source))
             else:
                 assert video is not None
@@ -396,7 +402,7 @@ def create_app(
                 )
             else:
                 if not settings.default_lanes.is_file():
-                    raise HTTPException(status_code=503, detail="Không có lanes.json mẫu")
+                    raise HTTPException(status_code=503, detail="Không có tệp cấu hình làn mẫu (lanes.json)")
                 lanes = load_lanes(settings.default_lanes)
                 lanes = scale_lanes(
                     lanes,
@@ -432,7 +438,7 @@ def create_app(
         try:
             manager.delete(job_id)
         except JobNotFound as exc:
-            raise HTTPException(status_code=404, detail="Không tìm thấy job") from exc
+            raise HTTPException(status_code=404, detail="Không tìm thấy phiên xử lý") from exc
         except JobConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -441,7 +447,7 @@ def create_app(
         try:
             job = manager.cancel(job_id)
         except JobNotFound as exc:
-            raise HTTPException(status_code=404, detail="Không tìm thấy job") from exc
+            raise HTTPException(status_code=404, detail="Không tìm thấy phiên xử lý") from exc
         except JobConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return _job_payload(job)
@@ -451,7 +457,7 @@ def create_app(
         _get_done_job(manager, job_id)
         path = manager.job_dir(job_id) / "traffic_violations_summary.csv"
         if not path.is_file():
-            raise HTTPException(status_code=404, detail="Không có summary.csv")
+            raise HTTPException(status_code=404, detail="Không có tệp tổng hợp summary.csv")
         return FileResponse(
             path, media_type="text/csv", filename="traffic_violations_summary.csv"
         )
@@ -461,13 +467,13 @@ def create_app(
         _get_done_job(manager, job_id)
         path = manager.job_dir(job_id) / "traffic_violations_detail.csv"
         if not path.is_file():
-            raise HTTPException(status_code=404, detail="Không có detail.csv")
+            raise HTTPException(status_code=404, detail="Không có tệp chi tiết detail.csv")
         return FileResponse(
             path, media_type="text/csv", filename="traffic_violations_detail.csv"
         )
 
-    # Clip/thumbnail được đẩy live khi job còn chạy nên không đòi job đã done;
-    # chỉ kiểm tra job tồn tại và file đã ghi xong.
+    # Đoạn video và ảnh thu nhỏ được trả ngay khi phiên xử lý còn chạy nên không
+    # yêu cầu trạng thái done; chỉ kiểm tra phiên xử lý tồn tại và tệp đã ghi xong.
     @app.get("/api/jobs/{job_id}/clips/{filename}")
     async def clip(job_id: str, filename: str) -> FileResponse:
         _get_job(manager, job_id)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hai nhánh cùng ft1, chỉ E bật mô phỏng lượng tử hóa. Luôn giữ cả best và last.
+# Hai nhánh cùng bắt đầu từ ft1, chỉ E bật mô phỏng lượng tử hóa. Luôn giữ cả tệp trọng số tốt nhất (best) và tệp cuối (last).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 py="${PYTHON:-.venv/bin/python}"

@@ -14,6 +14,7 @@ from typing import Any
 
 from .config import Settings
 from .pipeline import JobCancelled, PipelineError, is_stream_source, run_pipeline
+from .sources import is_youtube_url
 
 JOB_ID_RE = re.compile(r"^[a-f0-9]{12}$")
 
@@ -63,6 +64,7 @@ def run_job(job_dir: Path, job: dict[str, Any], settings: Settings) -> dict[str,
         conf=settings.conf,
         imgsz=(settings.imgsz, settings.input_width) if settings.input_width else settings.imgsz,
         roi_padding=settings.roi_padding,
+        lane_reference=tuple(config["lane_reference"]) if "lane_reference" in config else None,
         device=settings.device,
         should_stop=lambda: (job_dir / "cancel").exists(),
     )
@@ -116,10 +118,10 @@ class JobManager:
             if job.get("status") in {"queued", "running", "cancelling"}:
                 if job.get("status") == "cancelling":
                     job["status"] = "cancelled"
-                    job["error"] = "Đã dừng bởi người dùng"
+                    job["error"] = "Người dùng đã dừng."
                 else:
                     job["status"] = "error"
-                    job["error"] = "Server đã khởi động lại khi job đang chạy. Hãy chạy lại."
+                    job["error"] = "Máy chủ đã khởi động lại khi phiên xử lý đang chạy. Hãy chạy lại."
                 job["updated_at"] = _now()
                 _write_json(job_path, job)
 
@@ -130,7 +132,13 @@ class JobManager:
         source: str,
         config: dict[str, Any],
         source_ref: str = "",
+        lane_reference: tuple[int, int] = (0, 0),
     ) -> dict[str, Any]:
+        if source == "camera" and is_youtube_url(source_ref):
+            if config.get("use_default_lanes"):
+                lane_reference = self.settings.lane_reference_width, self.settings.lane_reference_height
+            if min(lane_reference) > 0:
+                config = {**config, "lane_reference": list(lane_reference)}
         job_id = uuid.uuid4().hex[:12]
         job_dir = self.runs_dir / job_id
         job_dir.mkdir(parents=False, exist_ok=False)
@@ -151,7 +159,7 @@ class JobManager:
             {
                 "stage": "queued",
                 "percent": 0,
-                "message": "Đang chờ worker",
+                "message": "Đang chờ xử lý",
                 "updated_at": 0,
             },
         )
@@ -168,6 +176,7 @@ class JobManager:
         self,
         *,
         lanes: list[dict[str, Any]] | None = None,
+        lane_reference: tuple[int, int] = (0, 0),
         min_frames: int | None = None,
         max_frames: int | None = None,
     ) -> dict[str, Any]:
@@ -178,22 +187,23 @@ class JobManager:
             source_ref = camera_source
             video_name = "camera_stream"
             if not is_stream_source(source_ref):
-                raise PipelineError("WEB_CAMERA_SOURCE phải là rtsp://, rtmp://, http:// hoặc https://")
+                raise PipelineError("Biến môi trường WEB_CAMERA_SOURCE phải là địa chỉ rtsp://, rtmp://, http:// hoặc https://")
             if lanes is None and not settings.default_lanes.is_file():
-                raise PipelineError("Không có lanes.json mẫu")
+                raise PipelineError("Không có tệp cấu hình làn mẫu (lanes.json)")
         else:
             source = "sample"
             source_ref = str(settings.sample_video)
             video_name = settings.sample_video.name
             if not settings.sample_video.is_file():
-                raise PipelineError("Không có video mẫu trong image")
+                raise PipelineError("Không có video mẫu trong ảnh Docker.")
             if lanes is None and not settings.default_lanes.is_file():
-                raise PipelineError("Không có lanes.json mẫu")
+                raise PipelineError("Không có tệp cấu hình làn mẫu (lanes.json)")
 
         job = self.create_job(
             video_name=video_name,
             source=source,
             source_ref=source_ref,
+            lane_reference=lane_reference,
             config={
                 "min_frames": int(min_frames if min_frames is not None else settings.min_frames),
                 "max_frames": int(max_frames if max_frames is not None else settings.max_frames),
@@ -212,7 +222,7 @@ class JobManager:
                 )
         except OSError as exc:
             shutil.rmtree(job_dir, ignore_errors=True)
-            raise PipelineError(f"Không copy được video mẫu: {exc}") from exc
+            raise PipelineError(f"Không sao chép được video mẫu: {exc}") from exc
 
         self.enqueue(job["id"])
         return self.get(job["id"])
@@ -256,18 +266,18 @@ class JobManager:
     def delete(self, job_id: str) -> None:
         job = self.get(job_id)
         if job["status"] in {"queued", "running"}:
-            raise JobConflict("Không thể xóa job đang chạy")
+            raise JobConflict("Không thể xóa phiên xử lý đang chạy")
         shutil.rmtree(self.job_dir(job_id), ignore_errors=True)
 
     def cancel(self, job_id: str) -> dict[str, Any]:
         job = self.get(job_id)
         if job["status"] in {"done", "error", "cancelled"}:
-            raise JobConflict("Job đã kết thúc, không thể dừng")
+            raise JobConflict("Phiên xử lý đã kết thúc, không thể dừng")
         job_dir = self.job_dir(job_id)
         (job_dir / "cancel").write_text("1", encoding="utf-8")
         if job["status"] == "queued":
             job["status"] = "cancelled"
-            job["error"] = "Đã dừng trước khi chạy"
+            job["error"] = "Đã dừng trước khi bắt đầu"
         elif job["status"] == "running":
             job["status"] = "cancelling"
             job["error"] = None
@@ -301,10 +311,10 @@ class JobManager:
         except JobCancelled:
             job = _read_json(job_path, job)
             job["status"] = "cancelled"
-            job["error"] = "Đã dừng bởi người dùng"
+            job["error"] = "Người dùng đã dừng."
             job["updated_at"] = _now()
             _write_json(job_path, job)
-        except Exception as exc:  # noqa: BLE001 - mọi lỗi job đều ghi vào job.json
+        except Exception as exc:  # noqa: BLE001 - mọi lỗi của phiên xử lý đều được ghi vào job.json
             job = _read_json(job_path, job)
             job["status"] = "error"
             job["error"] = str(exc) or exc.__class__.__name__

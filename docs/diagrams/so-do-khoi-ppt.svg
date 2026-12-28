@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="440" viewBox="0 0 1600 440" role="img" xml:lang="vi" font-family='system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'>
+<title>Quy trình phân tích video và gắn cờ trường hợp nghi vấn</title>
+<rect width="100%" height="100%" fill="#fafbfc"/>
+<g aria-label="1. Xác định làn đường"><title>1. Xác định làn đường</title>
+<rect x="12" y="105" width="250" height="230" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="106" y="74" width="62" height="62" fill="#0369a1"/>
+<text x="137" y="116" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">1</text>
+<text x="137" y="193" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Xác định</text>
+<text x="137" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">làn đường</text>
+<text x="137" y="279" font-size="22" text-anchor="middle" fill="#0369a1">Hiệu chỉnh thủ công</text></g>
+<path d="M271 220h31m-10 -10l10 10 -10 10" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g aria-label="2. Xác định và phân loại phương tiện (YOLO11n)"><title>2. Xác định và phân loại phương tiện (YOLO11n)</title>
+<rect x="312" y="105" width="392" height="230" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="477" y="74" width="62" height="62" fill="#0369a1"/>
+<text x="508" y="116" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">2</text>
+<text x="508" y="193" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Xác định và</text>
+<text x="508" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">phân loại phương tiện</text>
+<text x="508" y="279" font-size="22" text-anchor="middle" fill="#0369a1">(YOLO11n)</text></g>
+<path d="M713 220h31m-10 -10l10 10 -10 10" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g aria-label="3. Theo dõi phương tiện (ByteTrack)"><title>3. Theo dõi phương tiện (ByteTrack)</title>
+<rect x="754" y="105" width="242" height="230" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="844" y="74" width="62" height="62" fill="#0369a1"/>
+<text x="875" y="116" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">3</text>
+<text x="875" y="193" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Theo dõi</text>
+<text x="875" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">phương tiện</text>
+<text x="875" y="279" font-size="22" text-anchor="middle" fill="#0369a1">(ByteTrack)</text></g>
+<path d="M1005 220h31m-10 -10l10 10 -10 10" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g aria-label="4. Đối chiếu, gắn cờ nghi vấn"><title>4. Đối chiếu, gắn cờ nghi vấn</title>
+<rect x="1046" y="105" width="254" height="230" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="1142" y="74" width="62" height="62" fill="#0369a1"/>
+<text x="1173" y="116" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">4</text>
+<text x="1173" y="193" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Đối chiếu, gắn</text>
+<text x="1173" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">cờ nghi vấn</text>
+<text x="1173" y="279" font-size="22" text-anchor="middle" fill="#0369a1">Theo loại xe và làn</text></g>
+<path d="M1309 220h31m-10 -10l10 10 -10 10" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g aria-label="5. Xuất kết quả"><title>5. Xuất kết quả</title>
+<rect x="1350" y="105" width="238" height="230" fill="#f0f9ff" stroke="#0ea5e9" stroke-width="4"/>
+<rect x="1438" y="74" width="62" height="62" fill="#0369a1"/>
+<text x="1469" y="116" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">5</text>
+<text x="1469" y="213" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Xuất kết quả</text>
+<text x="1469" y="279" font-size="22" text-anchor="middle" fill="#0369a1">Video và bảng CSV</text></g>
+</svg>

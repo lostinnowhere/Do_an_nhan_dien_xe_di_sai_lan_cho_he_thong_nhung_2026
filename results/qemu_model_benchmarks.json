@@ -1,0 +1,168 @@
+{
+  "environment": "QEMU 11.2.0, machine virt, cpu cortex-a76, TCG MTTCG (thread=multi), tb-size 1024; guest Ubuntu 24.04.5 tối giản (boot trực tiếp kernel, raw disk, 7 service); host i7-12700 (20 thread), 62 GB RAM, rảnh (load do chính QEMU tạo, 1,5-6)",
+  "source": "20221003-115037.mp4 (640x360)",
+  "frames": 10,
+  "note": "detect-only, số thread ONNX Runtime = số vCPU, không xuất clip. FPS tuyệt đối phụ thuộc tải/xung nhịp host; profile pi5 đúng spec Pi 5 (4 vCPU), profile perf chỉ để giả lập nhanh hơn.",
+  "profile": {
+    "pi5": "4 vCPU / 4 GB / Cortex-A76 / tb-size 1024 / --threads 4",
+    "perf": "8 vCPU / 8 GB / Cortex-A76 / tb-size 1024 / --threads 8"
+  },
+  "measurements": [
+    {
+      "label": "INT8 · 640",
+      "profile": "pi5",
+      "vcpus": 4,
+      "threads": 4,
+      "model": "yolo11n_6c_int8_640.onnx",
+      "imgsz": 640,
+      "frames": 10,
+      "seconds": 19.8352,
+      "detections": 98
+    },
+    {
+      "label": "INT8 · 416",
+      "profile": "pi5",
+      "vcpus": 4,
+      "threads": 4,
+      "model": "yolo11n_6c_int8_416.onnx",
+      "imgsz": 416,
+      "frames": 10,
+      "seconds": 9.7378,
+      "detections": 62
+    },
+    {
+      "label": "FP32 · 640",
+      "profile": "pi5",
+      "vcpus": 4,
+      "threads": 4,
+      "model": "yolo11n_6c_640.onnx",
+      "imgsz": 640,
+      "frames": 10,
+      "seconds": 47.1578,
+      "detections": 100
+    },
+    {
+      "label": "INT8 · 640",
+      "profile": "perf",
+      "vcpus": 8,
+      "threads": 8,
+      "model": "yolo11n_6c_int8_640.onnx",
+      "imgsz": 640,
+      "frames": 10,
+      "seconds": 15.4902,
+      "detections": 98
+    },
+    {
+      "label": "INT8 · 416",
+      "profile": "perf",
+      "vcpus": 8,
+      "threads": 8,
+      "model": "yolo11n_6c_int8_416.onnx",
+      "imgsz": 416,
+      "frames": 10,
+      "seconds": 8.8262,
+      "detections": 62
+    },
+    {
+      "label": "FP32 · 640",
+      "profile": "perf",
+      "vcpus": 8,
+      "threads": 8,
+      "model": "yolo11n_6c_640.onnx",
+      "imgsz": 640,
+      "frames": 10,
+      "seconds": 36.4222,
+      "detections": 100
+    }
+  ],
+  "tuning": {
+    "best": "8 vCPU / 8 thread: nhanh hơn profile 4 vCPU ~1,28 lần (INT8 640)",
+    "rejected": [
+      {
+        "config": "6 vCPU nhưng --threads 4",
+        "fps": 0.4997,
+        "reason": "không nhanh hơn 4 vCPU vì ONNX chỉ dùng 4 thread"
+      },
+      {
+        "config": "8 vCPU ghim P-core 0-15",
+        "fps": 0.6368,
+        "reason": "ghim không nhanh hơn (0,6456 không ghim)"
+      },
+      {
+        "config": "8 vCPU, tb-size 2048",
+        "fps": 0.6421,
+        "reason": "tb-size lớn hơn không cải thiện"
+      },
+      {
+        "config": "10 vCPU / 10 thread",
+        "fps": 0.6004,
+        "reason": "không nhanh hơn 8 vCPU"
+      },
+      {
+        "config": "12 vCPU / 12 thread",
+        "fps": 0.6153,
+        "reason": "không nhanh hơn 8 vCPU"
+      },
+      {
+        "config": "4 vCPU ghim 0-3",
+        "fps": 0.3197,
+        "reason": "thiếu CPU cho QEMU + khách, chậm hẳn"
+      }
+    ],
+    "boot_seconds": {
+      "pi5": 22,
+      "perf": 25
+    }
+  },
+  "functional_proof": {
+    "ctest_arm64": "Tất cả test C++ đạt trong VM Cortex-A76 ARM64",
+    "pipeline_30_frames": "INT8 640, 8 thread, model fine-tune: 253 detection · 13 track · 1 track vi phạm · 29 frame vi phạm · 1 clip; model gốc: 256 detection · 12 track · 1 clip",
+    "note": "Chứng minh code nhúng chạy đúng trên ISA ARM64 của Pi 5; QEMU không mô phỏng GPIO/CSI/GPU."
+  },
+  "pi5_reference": {
+    "source": "Khóa luận tham chiếu (Trần Lê Minh Đăng, Lê Hữu Đạt, UIT 2025; YOLO11n 4 lớp, OpenVINO PTQ, Raspberry Pi 5 thật)",
+    "fps": {
+      "FP32 · 640": 3.79,
+      "INT8 · 640": 8.68,
+      "INT8 · 416": 14.6
+    }
+  },
+  "calibration": {
+    "method": "Hệ số = FPS Pi 5 thật / FPS QEMU, lấy trung bình hệ số suy từ mốc FP32 640 và INT8 640; 416 là mốc kiểm tra ngoài mẫu, không dùng để hiệu chuẩn.",
+    "pi5_profile": {
+      "factors": {
+        "FP32 · 640": 17.87,
+        "INT8 · 640": 17.22
+      },
+      "mean_factor": 17.55,
+      "pi5_estimates": {
+        "FP32 · 640": 3.72,
+        "INT8 · 640": 8.85,
+        "INT8 · 416": 18.02
+      },
+      "error_vs_reference": {
+        "FP32 · 640": "-1.8%",
+        "INT8 · 640": "+1.9%",
+        "INT8 · 416": "+23.4%"
+      }
+    },
+    "perf_profile": {
+      "factors": {
+        "FP32 · 640": 13.8,
+        "INT8 · 640": 13.45
+      },
+      "mean_factor": 13.63,
+      "pi5_estimates": {
+        "FP32 · 640": 3.74,
+        "INT8 · 640": 8.8,
+        "INT8 · 416": 15.44
+      },
+      "error_vs_reference": {
+        "FP32 · 640": "-1.3%",
+        "INT8 · 640": "+1.4%",
+        "INT8 · 416": "+5.8%"
+      }
+    },
+    "caveat": "Ước tính, không phải số đo Pi 5 của đồ án; model 6 lớp khác model tham chiếu 4 lớp. Sai lệch 416 cho thấy hiệu chuẩn chỉ chắc ở mốc 640."
+  }
+}

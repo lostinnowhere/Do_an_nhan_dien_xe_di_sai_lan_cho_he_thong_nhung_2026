@@ -32,22 +32,22 @@ float to_area(const Lane& lane) {
 
 std::vector<Lane> load_lanes(const std::string& path) {
   std::ifstream in(path);
-  if (!in) throw std::runtime_error("Không tìm thấy lanes.json: " + path);
+  if (!in) throw std::runtime_error("Không tìm thấy tệp cấu hình làn (lanes.json): " + path);
   nlohmann::json raw;
   try {
     in >> raw;
   } catch (const nlohmann::json::exception& exc) {
-    throw std::runtime_error("lanes.json không phải JSON hợp lệ: " + std::string(exc.what()));
+    throw std::runtime_error("Tệp cấu hình làn (lanes.json) không phải JSON hợp lệ: " + std::string(exc.what()));
   }
-  if (!raw.is_array()) throw std::runtime_error("lanes.json phải là danh sách làn");
+  if (!raw.is_array()) throw std::runtime_error("Tệp cấu hình làn (lanes.json) phải là danh sách làn");
 
   std::vector<Lane> lanes;
   for (const auto& item : raw) {
-    if (!item.is_object()) throw std::runtime_error("Mỗi làn phải là object");
+    if (!item.is_object()) throw std::runtime_error("Mỗi làn phải là một đối tượng JSON");
     Lane lane;
     lane.name = item.value("name", std::string());
     if (!item.contains("points") || !item["points"].is_array()) {
-      throw std::runtime_error("Làn " + lane.name + " thiếu points");
+      throw std::runtime_error("Làn " + lane.name + " thiếu trường points (danh sách điểm)");
     }
     for (const auto& point : item["points"]) {
       if (!point.is_array() || point.size() != 2) {
@@ -59,16 +59,16 @@ std::vector<Lane> load_lanes(const std::string& path) {
       const auto& allowed = item["allowed_classes"];
       if (!allowed.is_array() || allowed.empty()) {
         throw std::runtime_error(
-            "allowed_classes của làn " + lane.name + " phải là danh sách không rỗng");
+            "Danh sách lớp xe được phép (allowed_classes) của làn " + lane.name + " phải là mảng không rỗng");
       }
       for (const auto& entry : allowed) {
         if (!entry.is_string()) {
           throw std::runtime_error(
-              "allowed_classes của làn " + lane.name + " phải là chuỗi lớp xe");
+              "Danh sách lớp xe được phép (allowed_classes) của làn " + lane.name + " phải gồm các chuỗi tên lớp xe");
         }
         const std::string class_name = entry.get<std::string>();
         if (vehicle_classes().count(class_name) == 0) {
-          throw std::runtime_error("Lớp '" + class_name + "' của làn " + lane.name +
+          throw std::runtime_error("Lớp xe '" + class_name + "' của làn " + lane.name +
                                    " không hợp lệ");
         }
         if (std::find(lane.allowed_classes.begin(), lane.allowed_classes.end(),
@@ -85,7 +85,7 @@ std::vector<Lane> load_lanes(const std::string& path) {
 
 void validate_lanes(const std::vector<Lane>& lanes) {
   if (static_cast<int>(lanes.size()) != kLaneCount) {
-    throw std::runtime_error("lanes.json phải có đúng 2 làn (lane_1, lane_2)");
+    throw std::runtime_error("Tệp cấu hình làn (lanes.json) phải có đúng 2 làn (lane_1, lane_2)");
   }
   std::set<std::string> seen;
   for (const auto& lane : lanes) {
@@ -104,11 +104,11 @@ void validate_lanes(const std::vector<Lane>& lanes) {
       }
     }
     if (to_area(lane) < 1.0f) {
-      throw std::runtime_error("Polygon làn " + lane.name + " không có diện tích");
+      throw std::runtime_error("Đa giác của làn " + lane.name + " không có diện tích");
     }
     for (const auto& class_name : lane.allowed_classes) {
       if (vehicle_classes().count(class_name) == 0) {
-        throw std::runtime_error("Lớp '" + class_name + "' của làn " + lane.name +
+        throw std::runtime_error("Lớp xe '" + class_name + "' của làn " + lane.name +
                                  " không hợp lệ");
       }
     }
@@ -128,22 +128,23 @@ bool is_stream_source(const std::string& source) {
 
 std::string usage_text() {
   return
-      "Dùng: laneguard_cpp --source <video|rtsp> [tùy chọn]\n"
+      "Dùng: laneguard_cpp --source <video|URL> [tùy chọn]\n"
       "\n"
-      "  --source PATH     Video file hoặc URL RTSP/RTMP/HTTP (bắt buộc)\n"
-      "  --model PATH      ONNX YOLO 6 lớp (mặc định models/yolo11n_6c_int8_640.onnx)\n"
-      "  --lanes PATH      lanes.json (mặc định results/lanes.json)\n"
+      "  --source PATH     Tệp video hoặc địa chỉ RTSP, RTMP, HTTP(S) (bắt buộc)\n"
+      "  --model PATH      Mô hình YOLO11n ở định dạng ONNX (Open Neural Network Exchange, định dạng trao đổi mô hình); mặc định models/yolo11n_6c_int8_640.onnx\n"
+      "  --lanes PATH      Tệp cấu hình làn (lanes.json; lane_1 và lane_2)\n"
+      "                    (mặc định samples/lanes.json)\n"
       "  --out DIR         Thư mục kết quả (mặc định runs/cpp)\n"
-      "  --imgsz H[xW]    Tensor H hoặc HxW (mặc định 640)\n"
-      "  --roi-padding F   Cắt cả hai làn, đệm mỗi phía theo tỷ lệ ảnh (0..0.5)\n"
+      "  --imgsz CAO[xRỘNG]  Kích thước ảnh đầu vào: cao hoặc cao x rộng (ví dụ 640, 384x320)\n"
+      "  --roi-padding F   Vùng quan tâm (ROI): phần ảnh được cắt để xử lý; đệm mỗi phía theo tỷ lệ (0..0.5)\n"
       "  --conf F          Ngưỡng tin cậy (mặc định 0.25)\n"
-      "  --iou F           Ngưỡng NMS (mặc định 0.5)\n"
-      "  --max-frames N    Số frame tối đa (mặc định 1800)\n"
-      "  --min-frames N    Chuỗi frame liên tiếp tối thiểu (mặc định 10)\n"
-      "  --threads N       Số thread CPU cho ONNX Runtime (0 = tự động;\n"
+      "  --iou F           Ngưỡng giao trên hợp (IoU) dùng để loại hộp trùng (mặc định 0.5)\n"
+      "  --max-frames N    Số khung hình tối đa (mặc định 1800)\n"
+      "  --min-frames N    Số khung hình liên tiếp tối thiểu (mặc định 10)\n"
+      "  --threads N       Số luồng CPU (bộ xử lý trung tâm) cho ONNX Runtime (0 = tự động;\n"
       "                    Raspberry Pi 5 nên dùng 4)\n"
-      "  --no-clips        Không xuất clip vi phạm\n"
-      "  --detect-only     Chỉ chạy detect (không track/rule/clip), in số lượng\n"
+      "  --no-clips        Không tạo đoạn video được đánh dấu\n"
+      "  --detect-only     Chỉ phát hiện; không theo dõi, áp dụng quy tắc hoặc tạo đoạn video\n"
       "  --help            Hiện hướng dẫn này\n";
 }
 
@@ -172,7 +173,7 @@ AppConfig parse_args(int argc, char** argv) {
       auto parse_dimension = [](const std::string& text) {
         size_t used;
         const int value = std::stoi(text, &used);
-        if (used != text.size()) throw std::runtime_error("Dùng --imgsz H hoặc HxW");
+        if (used != text.size()) throw std::runtime_error("Dùng --imgsz CAO hoặc CAOxRỘNG (ví dụ 640 hoặc 384x320)");
         return value;
       };
       cfg.imgsz = parse_dimension(size.substr(0, sep));
@@ -180,7 +181,7 @@ AppConfig parse_args(int argc, char** argv) {
     } else if (arg == "--roi-padding") {
       cfg.roi_padding = std::stod(next_value(i, arg));
       if (!(cfg.roi_padding >= 0 && cfg.roi_padding <= .5))
-        throw std::runtime_error("Đệm ROI phải trong [0, 0.5]");
+        throw std::runtime_error("Độ đệm vùng quan tâm (ROI) phải trong [0, 0.5]");
     } else if (arg == "--conf") {
       cfg.conf = std::stof(next_value(i, arg));
     } else if (arg == "--iou") {
@@ -202,12 +203,12 @@ AppConfig parse_args(int argc, char** argv) {
 
   if (cfg.source.empty()) throw std::runtime_error("Thiếu --source\n\n" + usage_text());
   if (cfg.imgsz < 32 || cfg.imgsz % 32 != 0 || cfg.width < 32 || cfg.width % 32 != 0) {
-    throw std::runtime_error("--imgsz phải là bội số của 32 và >= 32");
+    throw std::runtime_error("--imgsz phải là bội số của 32 và lớn hơn hoặc bằng 32");
   }
-  if (cfg.conf <= 0.f || cfg.conf >= 1.f) throw std::runtime_error("--conf phải trong (0, 1)");
-  if (cfg.iou <= 0.f || cfg.iou >= 1.f) throw std::runtime_error("--iou phải trong (0, 1)");
-  if (cfg.max_frames < 1) throw std::runtime_error("--max-frames phải >= 1");
-  if (cfg.min_frames < 1) throw std::runtime_error("--min-frames phải >= 1");
+  if (cfg.conf <= 0.f || cfg.conf >= 1.f) throw std::runtime_error("--conf phải nằm trong khoảng (0, 1)");
+  if (cfg.iou <= 0.f || cfg.iou >= 1.f) throw std::runtime_error("--iou phải nằm trong khoảng (0, 1)");
+  if (cfg.max_frames < 1) throw std::runtime_error("--max-frames phải lớn hơn hoặc bằng 1");
+  if (cfg.min_frames < 1) throw std::runtime_error("--min-frames phải lớn hơn hoặc bằng 1");
   if (cfg.threads < 0 || cfg.threads > 64) {
     throw std::runtime_error("--threads phải trong khoảng 0..64");
   }

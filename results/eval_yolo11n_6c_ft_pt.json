@@ -1,0 +1,87 @@
+{
+  "weights": "best.pt",
+  "split": "test",
+  "imgsz": 640,
+  "conf": 0.001,
+  "device": "0",
+  "precision": 0.607,
+  "recall": 0.5161,
+  "f1": 0.5578,
+  "mAP50": 0.5438,
+  "mAP50-95": 0.3779,
+  "per_class": {
+    "bicycle": {
+      "mAP50-95": 0.506,
+      "precision": 0.652,
+      "recall": 0.6718,
+      "mAP50": 0.7101
+    },
+    "bus": {
+      "mAP50-95": 0.5169,
+      "precision": 0.6877,
+      "recall": 0.784,
+      "mAP50": 0.746
+    },
+    "car": {
+      "mAP50-95": 0.6389,
+      "precision": 0.8313,
+      "recall": 0.8155,
+      "mAP50": 0.8357
+    },
+    "motorbike": {
+      "mAP50-95": 0.483,
+      "precision": 0.7319,
+      "recall": 0.68,
+      "mAP50": 0.734
+    },
+    "truck": {
+      "mAP50-95": 0.0489,
+      "precision": 0.4566,
+      "recall": 0.0163,
+      "mAP50": 0.1146
+    },
+    "van": {
+      "mAP50-95": 0.0736,
+      "precision": 0.2823,
+      "recall": 0.1288,
+      "mAP50": 0.1222
+    }
+  },
+  "count_mape": {
+    "conf": 0.25,
+    "mape": 0.3059,
+    "accuracy": 0.6941,
+    "per_class": {
+      "bicycle": {
+        "ground_truth": 53,
+        "predicted": 59,
+        "error": 0.1132
+      },
+      "bus": {
+        "ground_truth": 162,
+        "predicted": 184,
+        "error": 0.1358
+      },
+      "car": {
+        "ground_truth": 1566,
+        "predicted": 1580,
+        "error": 0.0089
+      },
+      "motorbike": {
+        "ground_truth": 175,
+        "predicted": 174,
+        "error": 0.0057
+      },
+      "truck": {
+        "ground_truth": 56,
+        "predicted": 0,
+        "error": 1.0
+      },
+      "van": {
+        "ground_truth": 264,
+        "predicted": 113,
+        "error": 0.572
+      }
+    }
+  }
+}

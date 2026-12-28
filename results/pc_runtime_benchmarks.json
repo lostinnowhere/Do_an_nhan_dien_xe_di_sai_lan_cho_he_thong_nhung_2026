@@ -1,0 +1,32 @@
+{
+  "environment": "PC x86_64 (i7-12700, 62 GB RAM), web demo FastAPI + YOLO11n 6 lớp + ByteTrack, video mẫu 736 frame",
+  "source": "20221003-115037.mp4",
+  "frames": 736,
+  "note": "FPS end-to-end do backend báo (gồm detect + track + xuất clip). GPU dùng CUDA RTX 3060; CPU dùng chung code, device=cpu.",
+  "runs": [
+    {
+      "fps": 54.19,
+      "clips": 12,
+      "device": "cuda:0",
+      "date": "2026-12-23"
+    },
+    {
+      "fps": 34.79,
+      "clips": 12,
+      "device": "cpu (Docker)",
+      "date": "2026-12-23"
+    },
+    {
+      "fps": 21.55,
+      "clips": 12,
+      "device": "cpu",
+      "date": "2026-12-23"
+    },
+    {
+      "fps": 47.78,
+      "clips": 10,
+      "device": "cpu (Docker, fine-tune)",
+      "date": "2026-12-24"
+    }
+  ]
+}

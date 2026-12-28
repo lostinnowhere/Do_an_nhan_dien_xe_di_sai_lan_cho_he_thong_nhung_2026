@@ -1,4 +1,4 @@
-"""Tạo split T2 tách biệt theo nội dung ảnh, không sửa dữ liệu hay cache cũ."""
+"""Tạo cách chia tập T2 tách biệt theo nội dung ảnh, không sửa dữ liệu hay bộ nhớ đệm cũ."""
 
 import argparse
 import hashlib
@@ -22,8 +22,8 @@ def prepare(src: Path, dst: Path, calibration_count: int) -> dict:
         images = sorted((src / split / "images").iterdir())
         data[split] = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in images}
         if not images:
-            raise ValueError(f"Split rỗng: {split}")
-    # ft1 đã học trên train cũ. Cần loại ảnh trùng khỏi cả val dùng để chấm ft1.
+            raise ValueError(f"Tập rỗng: {split}")
+    # ft1 đã học trên tập huấn luyện cũ. Cần loại ảnh trùng khỏi cả tập xác thực dùng để đánh giá ft1.
     test = set(data["test"].values())
     overlap = set(data["train"].values()) & set(data["valid"].values())
     audit = {"source": src.name, "overlap_train_valid": sorted(overlap),
@@ -65,7 +65,7 @@ def prepare(src: Path, dst: Path, calibration_count: int) -> dict:
     rest = [name for name, _ in train if name not in selected]
     selected.update(rest[:calibration_count - len(selected)])
     if len(selected) != calibration_count or not selected:
-        raise ValueError("Số ảnh hiệu chuẩn ngoài phạm vi train")
+        raise ValueError("Số ảnh hiệu chuẩn ngoài phạm vi tập huấn luyện")
     (dst / "calibration.txt").write_text("".join(f"{name}\n" for name in sorted(selected)))
     audit["calibration_count"] = len(selected)
     (dst / "audit.json").write_text(json.dumps(audit, indent=2) + "\n")

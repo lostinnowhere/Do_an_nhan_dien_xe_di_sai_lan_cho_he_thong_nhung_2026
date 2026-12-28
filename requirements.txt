@@ -1,4 +1,4 @@
-# Notebook + runtime
+# Sổ tay (notebook) + môi trường chạy
 ultralytics>=8.4,<9
 opencv-python>=4.10
 pandas>=2.2
@@ -12,13 +12,13 @@ av>=14
 onnx>=1.17
 onnxruntime>=1.24
 
-# Web demo
+# Ứng dụng web thử nghiệm
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 python-multipart>=0.0.9,<1
 yt-dlp>=2025.1
 
-# Test
+# Kiểm thử
 pytest>=8
 httpx>=0.27
 

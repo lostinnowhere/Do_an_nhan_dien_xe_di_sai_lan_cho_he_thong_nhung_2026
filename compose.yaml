@@ -1,0 +1,43 @@
+name: laneguard
+
+# Khởi động thủ công:
+#   docker compose build web
+#   docker compose up web
+# Không có restart tự động; tắt bằng Ctrl+C hoặc `docker compose down`.
+
+services:
+  web:
+    build:
+      context: .
+      target: runtime
+    ports:
+      - "8000:8000"
+    environment:
+      WEB_DEVICE: cpu
+      WEB_MAX_UPLOAD_MB: 200
+      WEB_MAX_FRAMES: 0
+      WEB_WEIGHTS: /app/models/yolo11n_6c_ft.pt
+    volumes:
+      - laneguard_runs:/app/web_runs
+    restart: "no"
+
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    command: ["python", "-m", "pytest", "-q"]
+
+  notebook:
+    profiles: ["notebook"]
+    build:
+      context: .
+      target: notebook
+    ports:
+      - "8888:8888"
+    volumes:
+      - laneguard_runs:/app/web_runs
+    restart: "no"
+
+volumes:
+  laneguard_runs:

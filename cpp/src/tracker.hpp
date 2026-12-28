@@ -6,7 +6,7 @@
 
 #include "detector.hpp"
 
-// Kết quả tracking của một frame.
+// Kết quả theo dõi của một khung hình.
 struct TrackRow {
   int track_id = -1;
   int class_id = -1;
@@ -15,7 +15,7 @@ struct TrackRow {
   cv::Rect2f box;
 };
 
-// Gán cực tiểu cho ma trận chi phí (Hungarian). Trả về cột cho mỗi hàng, -1 nếu không gán.
+// Thuật toán gán Hungarian cho ma trận chi phí. Trả về cột cho mỗi hàng, -1 nếu không gán.
 std::vector<int> hungarian(const std::vector<std::vector<float>>& cost);
 
 enum class TrackState { New, Tracked, Lost, Removed };
@@ -39,7 +39,7 @@ struct ByteTrackItem {
   KalmanState kf;
 };
 
-// ByteTrack rút gọn: Kalman + ghép 2 tầng (high/low score).
+// ByteTrack rút gọn: bộ lọc Kalman và ghép hai tầng theo điểm tin cậy cao/thấp.
 class ByteTracker {
  public:
   explicit ByteTracker(int max_lost = 30, float high_thresh = 0.25f,

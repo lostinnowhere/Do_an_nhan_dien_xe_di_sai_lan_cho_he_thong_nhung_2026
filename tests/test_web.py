@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+from urllib.parse import urlsplit
 
 import cv2
 import numpy as np
@@ -34,9 +36,9 @@ def settings(tmp_path):
     return Settings(
         root=ROOT,
         runs_dir=tmp_path / "runs",
-        weights=ROOT / "yolo11n.pt",
-        sample_video=ROOT / "20221003-115037.mp4",
-        default_lanes=ROOT / "results" / "lanes.json",
+        weights=ROOT / "models/yolo11n.pt",
+        sample_video=ROOT / "samples/20221003-115037.mp4",
+        default_lanes=ROOT / "samples/lanes.json",
     )
 
 
@@ -70,7 +72,7 @@ def _dummy_runner(job_dir, job, _settings):
 def test_index_and_static_assets(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "LaneGuard" in response.text
+    assert "<title>Phân tích video giao thông — Phát hiện xe đi sai làn</title>" in response.text
     assert "/static/style.css" in response.text
     assert "/static/app.js" in response.text
     assert 'id="lane-canvas"' in response.text
@@ -90,6 +92,70 @@ def test_index_and_static_assets(client):
     sample = client.get("/api/sample-video", headers={"Range": "bytes=0-1023"})
     assert sample.status_code in {200, 206}
     assert sample.headers["content-type"].startswith("video/mp4")
+
+
+def test_live_stats_use_cumulative_fps(client):
+    app_js = client.get("/static/app.js")
+    assert app_js.status_code == 200
+    assert "metrics.end_to_end_fps ?? metrics.fps" in app_js.text
+    assert "metrics.rolling_fps ?? metrics.end_to_end_fps" not in app_js.text
+
+
+def test_youtube_player_stays_interactive_behind_lane_canvas(client):
+    playwright = pytest.importorskip("playwright.sync_api")
+    camera = {"label": "Camera", "url": "https://www.youtube.com/live/aaaaaaaaaaa"}
+    job = {"id": "live", "source": "camera", "status": "running", "metrics": {"fps": 25}}
+
+    def serve(route):
+        url = urlsplit(route.request.url)
+        if url.hostname == "www.youtube.com":
+            # Bộ đếm trong iframe sẽ về 0 nếu trình phát bị tải lại.
+            return route.fulfill(
+                content_type="text/html", body='<button onclick="this.textContent++">0</button>'
+            )
+        if url.path == "/api/sources":
+            return route.fulfill(json={"sources": [camera]})
+        if url.path == "/api/live-status":
+            return route.fulfill(json={"live": True})
+        if url.path.startswith("/api/jobs"):
+            if url.path.endswith("/cancel"):
+                job["status"] = "cancelled"
+            return route.fulfill(json=job)
+        response = client.get(url.path)
+        route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
+
+    with playwright.sync_playwright() as pw:
+        if not Path(pw.chromium.executable_path).is_file():
+            pytest.skip("Cần cài Chromium của Playwright")
+        browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
+        page = browser.new_page(viewport={"width": 390, "height": 1200}, reduced_motion="reduce")
+        page.route("**/*", serve)
+        page.goto("https://testserver/")
+        page.locator(".source-card .source-embed").click()
+        player = page.locator("#lane-stage #lane-preview iframe")
+        control = player.content_frame.locator("button")
+        control.click()
+        playwright.expect(control).to_have_text("1")
+        frame = player.bounding_box()
+        assert frame == page.locator("#lane-canvas").bounding_box()
+        assert frame["x"] + frame["width"] <= page.viewport_size["width"]
+
+        corner = page.locator("#lane-stage .lane-handle").first
+        box = corner.bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(box["x"] - 20, box["y"] + 20)
+        page.mouse.up()
+        assert corner.bounding_box()["x"] < box["x"] - 20
+        page.locator("#reset-trapezoid").click()
+        page.locator("#confirm-lanes").click()
+        page.locator("#summary-stats .stat-value").first.wait_for()
+        control.click()
+        playwright.expect(control).to_have_text("2")
+        page.locator("#stop-run").click()
+        page.locator("#stop-run").wait_for(state="hidden")
+        assert control.text_content() == "2"
+        browser.close()
 
 
 def test_security_headers_and_native_progress(client):
@@ -129,7 +195,7 @@ def test_health_and_config(client):
     assert data["trapezoid_fractions"][0][0] > 0.5
     assert [lane["name"] for lane in data["reference_lanes"]] == ["lane_1", "lane_2"]
     assert all(len(lane["points"]) == 4 for lane in data["reference_lanes"])
-    # Geometry làn mẫu lấy từ results/lanes.json, không chia đôi cứng 50-50.
+    # Geometry làn mẫu lấy từ samples/lanes.json, không chia đôi cứng 50-50.
     lane_1 = data["reference_lanes"][0]["points"]
     lane_2 = data["reference_lanes"][1]["points"]
     top_x = sorted(point[0] for point in lane_1 + lane_2 if point[1] < 180)

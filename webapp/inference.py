@@ -1,4 +1,4 @@
-"""Một lần suy luận cho cả hai làn; đầu ra luôn theo pixel ảnh gốc."""
+"""Một lần suy luận cho cả hai làn; đầu ra luôn theo tọa độ điểm ảnh của khung hình gốc."""
 
 import hashlib
 import math
@@ -9,9 +9,9 @@ import numpy as np
 
 
 def lane_roi(lanes, width: int, height: int, padding: float) -> tuple[int, int, int, int]:
-    """Hộp nửa mở [x0:x1, y0:y1] của hai polygon đã hiệu chỉnh."""
+    """Hộp nửa mở [x0:x1, y0:y1] bao hai đa giác làn đã hiệu chỉnh."""
     if not 0 <= padding <= .5 or len(lanes) != 2:
-        raise ValueError("ROI cần đúng hai làn và đệm trong [0, 0.5]")
+        raise ValueError("Vùng quan tâm (ROI) cần đúng hai làn và độ đệm trong [0, 0.5]")
     points = np.concatenate([np.asarray(lane["points"], dtype=float) for lane in lanes])
     if not np.isfinite(points).all() or (points < 0).any() or (points >= [width, height]).any():
         raise ValueError("Tọa độ làn nằm ngoài khung hình. Hãy hiệu chỉnh lại làn.")
@@ -41,7 +41,7 @@ def tracked_rows(result, frame_id, offset, epoch, pts):
 
 
 class Tracker:
-    """Mỗi nguồn dùng một model và một trạng thái ByteTrack riêng."""
+    """Mỗi nguồn dùng một mô hình và một trạng thái ByteTrack riêng."""
 
     def __init__(self, weights: Path, device, conf, imgsz, lanes, padding=None):
         from ultralytics import YOLO
@@ -52,7 +52,7 @@ class Tracker:
         if (not isinstance(imgsz, int) or weights.suffix == ".onnx") and (
             len(hw) != 2 or any(n < 32 or n % 32 for n in hw)
         ):
-            raise ValueError("H và W phải là bội số dương của 32")
+            raise ValueError("Chiều cao và chiều rộng phải là bội số dương của 32")
         self.size = self.bounds = self.epoch = None
         self.info = {"model": weights.name, "sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
                      "conf": conf, "iou": .5, "tracker": "bytetrack.yaml", "stride": 1}
@@ -68,7 +68,7 @@ class Tracker:
             graph = onnx.load(weights, load_external_data=False).graph
             dims = [d.dim_value for d in graph.input[0].type.tensor_type.shape.dim]
             if len(dims) != 4 or any(d and d != n for d, n in zip(dims, [1, 3, *hw])):
-                raise ValueError(f"Tensor ONNX {dims} không khớp H×W yêu cầu {hw}")
+                raise ValueError(f"Kích thước tensor ONNX {dims} không khớp chiều cao × chiều rộng yêu cầu {hw}")
             self.info["tensor"] = [1, 3, *hw]
             self.info["conv_integer"] = sum(n.op_type == "ConvInteger" for n in graph.node)
             self.info["qdq"] = sum(n.op_type == "QuantizeLinear" for n in graph.node)
@@ -101,7 +101,7 @@ class Tracker:
         crop = frame[y:bottom, x:right]
         result = self.model.track(crop, **self.options)[0]
         if first:
-            # Ultralytics đăng ký ByteTrack ở lần gọi đầu. Đặt mốc kết thúc sau callback đó.
+            # Ultralytics đăng ký ByteTrack ở lần gọi đầu. Đặt mốc kết thúc sau hàm gọi lại đó.
             self.model.add_callback("on_predict_postprocess_end", self._end_tracker)
             backend = self.model.predictor.model
             self.info.update(device=str(backend.device), backend=backend.format)

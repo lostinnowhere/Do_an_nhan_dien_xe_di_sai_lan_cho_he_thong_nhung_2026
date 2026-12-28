@@ -25,6 +25,16 @@ std::string join_set(const std::set<std::string>& values) {
   return out;
 }
 
+std::string vehicle_label(const std::string& class_name) {
+  if (class_name == "car") return "Ô tô";
+  if (class_name == "bus") return "Xe buýt";
+  if (class_name == "truck") return "Xe tải";
+  if (class_name == "van") return "Xe van";
+  if (class_name == "motorbike") return "Xe máy";
+  if (class_name == "bicycle") return "Xe đạp";
+  return class_name;
+}
+
 void annotate(cv::Mat& frame, const std::vector<Lane>& lanes, const DetRow& row,
               int event) {
   cv::Mat overlay = frame.clone();
@@ -35,15 +45,18 @@ void annotate(cv::Mat& frame, const std::vector<Lane>& lanes, const DetRow& row,
     std::vector<std::vector<cv::Point>> polys{pts};
     cv::fillPoly(overlay, polys, cv::Scalar(90, 120, 16));
     cv::polylines(frame, polys, true, cv::Scalar(120, 180, 30), 2);
-    cv::putText(frame, lane.name, pts[0] + cv::Point(4, 18),
+    const std::string lane_label =
+        lane.name == "lane_1" ? "Làn 1" : lane.name == "lane_2" ? "Làn 2" : lane.name;
+    cv::putText(frame, lane_label, pts[0] + cv::Point(4, 18),
                 cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(120, 180, 30), 1, cv::LINE_AA);
   }
   cv::addWeighted(overlay, 0.12, frame, 0.88, 0, frame);
 
   const cv::Rect box(int(row.x1), int(row.y1), int(row.x2 - row.x1), int(row.y2 - row.y1));
   cv::rectangle(frame, box, cv::Scalar(0, 0, 255), 2);
-  const std::string label = "ID " + std::to_string(row.track_id) + " | " + row.class_name +
-                           " | wrong_lane | event " + std::to_string(event);
+  const std::string label = "Mã theo dõi " + std::to_string(row.track_id) + " | " +
+                           vehicle_label(row.class_name) + " | được đánh dấu | lượt " +
+                           std::to_string(event);
   cv::putText(frame, label, cv::Point(box.x, std::max(18, box.y - 6)),
               cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(0, 0, 255), 1, cv::LINE_AA);
 }
@@ -98,12 +111,12 @@ int export_clips(const AppConfig& cfg, const std::vector<Lane>& lanes,
                  const std::vector<DetRow>& detail) {
   if (detail.empty()) return 0;
   if (is_stream_source(cfg.source)) {
-    std::cout << "Bỏ qua xuất clip: nguồn stream không tua lại được (CSV vẫn đầy đủ).\n";
+    std::cout << "Bỏ qua xuất đoạn video: nguồn trực tiếp không tua lại được (tệp CSV vẫn đầy đủ).\n";
     return 0;
   }
 
   cv::VideoCapture cap(cfg.source);
-  if (!cap.isOpened()) throw std::runtime_error("Không mở được video để xuất clip");
+  if (!cap.isOpened()) throw std::runtime_error("Không mở được video để xuất đoạn video");
 
   const double fps_raw = cap.get(cv::CAP_PROP_FPS);
   const double fps = fps_raw > 0 ? fps_raw : 25.0;
@@ -113,7 +126,7 @@ int export_clips(const AppConfig& cfg, const std::vector<Lane>& lanes,
   const fs::path clips_dir = fs::path(cfg.out_dir) / "clips";
   fs::create_directories(clips_dir);
 
-  // Sắp theo track + run để event 1, 2, ... đúng thứ tự thời gian trong track.
+  // Sắp theo mã theo dõi và run để các lượt 1, 2, ... đúng thứ tự thời gian trong từng mã.
   std::vector<const DetRow*> rows;
   rows.reserve(detail.size());
   for (const auto& row : detail) rows.push_back(&row);
@@ -148,7 +161,7 @@ int export_clips(const AppConfig& cfg, const std::vector<Lane>& lanes,
     cv::VideoWriter writer(out_path.string(), cv::VideoWriter::fourcc('m', 'p', '4', 'v'),
                            fps, cv::Size(width, height));
     if (!writer.isOpened()) {
-      std::cerr << "Không tạo được clip: " << out_path << "\n";
+      std::cerr << "Không tạo được đoạn video: " << out_path << "\n";
       index = end;
       continue;
     }
@@ -163,7 +176,7 @@ int export_clips(const AppConfig& cfg, const std::vector<Lane>& lanes,
     }
     writer.release();
     ++clips;
-    std::cout << "Đã ghi clip " << clips << ": " << stem << "\n";
+    std::cout << "Đã ghi đoạn video " << clips << ": " << stem << "\n";
     index = end;
   }
   cap.release();

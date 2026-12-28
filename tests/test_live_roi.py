@@ -1,9 +1,21 @@
+import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from fractions import Fraction
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
-from webapp.capture import LiveCapture, Packet
+from webapp.capture import LiveCapture, Packet, _buffered_packets
+from webapp.config import ROOT, Settings
 from webapp.inference import lane_roi
-from webapp.live import LiveRules
+from webapp.live import LiveRules, youtube_lane_format
+from webapp.main import create_app
+from webapp.sources import SourceError
 
 LANES = [
     {"name": "lane_1", "points": [[40, 0], [99, 0], [99, 99], [40, 99]]},
@@ -15,6 +27,117 @@ def test_roi_contains_both_polygons_and_clamps_padding():
     assert lane_roi(LANES, 100, 100, .05) == (15, 0, 100, 100)
     with pytest.raises(ValueError, match="ngoài khung"):
         lane_roi(LANES, 90, 100, .05)
+
+
+@pytest.fixture
+def youtube_formats(monkeypatch):
+    sizes = [(3840, 2160), (1920, 1080), (1280, 720), (854, 480), (640, 360), (426, 240)]
+    formats = [
+        dict(width=w, height=h, fps=30, format_id=str(h), protocol="m3u8_native",
+             vcodec="avc1", url=f"https://example.invalid/{h}.m3u8")
+        for w, h in sizes
+    ]
+    monkeypatch.setattr("webapp.sources._ytdlp", lambda: "yt-dlp")
+    monkeypatch.setattr("webapp.sources._run", lambda command, timeout:
+                        SimpleNamespace(returncode=0, stdout=json.dumps(formats)))
+    return formats
+
+
+@pytest.mark.parametrize("width,height,padding,imgsz,expected", [
+    (1280, 720, 0, 640, 360),       # Full width, no need to fill the letterbox.
+    (960, 200, 0, 640, 480),
+    (320, 720, 0, 640, 720),        # The height alone reaches 640.
+    (600, 320, 0, 640, 1080),
+    (600, 320, .05, 640, 720),     # Padding is clipped at the top and left.
+    (200, 100, 0, 640, 1080),      # No sufficient format within the capture limit.
+    (640, 160, 0, (384, 320), 360),
+])
+def test_youtube_uses_smallest_stream_for_letterboxed_lanes(
+    youtube_formats, width, height, padding, imgsz, expected
+):
+    lanes = [
+        {"name": f"lane_{i+1}", "points": [[x, 0], [x+width/2, 0], [x, height]]}
+        for i, x in enumerate((0, width/2))
+    ]
+    fmt = youtube_lane_format("https://youtu.be/example", lanes, (1280, 720), imgsz, padding)
+    assert fmt["height"] == expected
+
+
+def test_youtube_skips_unusable_formats_and_prefers_video_only(youtube_formats):
+    fmt = youtube_formats[-2]
+    youtube_formats[:] = [
+        dict(fmt, vcodec="none"), dict(fmt, has_drm=True), dict(fmt, protocol="http_dash_segments"),
+        dict(fmt, width=None), dict(fmt, acodec="mp4a"), dict(fmt, acodec="none"),
+    ]
+    selected = youtube_lane_format("https://youtu.be/example", LANES, (100, 100), 640, .05)
+    assert selected["acodec"] == "none"
+    del youtube_formats[-2:]
+    with pytest.raises(SourceError):
+        youtube_lane_format("https://youtu.be/example", LANES, (100, 100), 640, .05)
+
+
+def test_youtube_job_scales_once_for_capture_and_inference(tmp_path, monkeypatch, youtube_formats):
+    settings = Settings(ROOT, tmp_path, ROOT / "model.pt", ROOT / "sample.mp4",
+                        ROOT / "samples/lanes.json", device="cpu")
+    monkeypatch.setattr("webapp.pipeline.check_live_status", lambda *a, **kw: {"live": True})
+    monkeypatch.setattr("webapp.main.probe_video", lambda *_: pytest.fail("Unexpected probe"))
+
+    class FakeTracker:
+        def __init__(self, weights, device, conf, imgsz, lanes, padding):
+            self.info = {"lanes": lanes, "padding": padding}
+
+        def __call__(self, *args):
+            return [], {}
+
+    def decode(capture, url):
+        assert url == "https://example.invalid/360.m3u8"
+        capture.decoded = 1
+        image = np.zeros((360, 640, 3), dtype=np.uint8)
+        capture._offer(Packet(1, 0, 0, time.perf_counter(), image), 0)
+
+    monkeypatch.setattr("webapp.live.Tracker", FakeTracker)
+    monkeypatch.setattr(LiveCapture, "_decode_av", decode)
+    app = create_app(settings, start_worker=False)
+    lanes = [LANES[0], {"name": "lane_2", "points": [[0, 0], [40, 0], [40, 99], [0, 99]]}]
+    with TestClient(app) as client:
+        response = client.post("/api/jobs", data={
+            "source": "https://youtu.be/example", "lanes_json": json.dumps(lanes),
+            "lanes_width": 100, "lanes_height": 100,
+        })
+        assert response.status_code == 202
+        job_id = response.json()["id"]
+        app.state.manager._run(job_id)
+        job = client.get(f"/api/jobs/{job_id}").json()
+    assert job["status"] == "done", job["error"]
+    assert job["settings"]["padding"] == .05
+    saved = json.loads((tmp_path / job_id / "lanes.json").read_text())
+    assert saved == job["settings"]["lanes"]
+    assert saved[0]["points"][2] == [633.6, 356.4]
+    assert "example.invalid" not in json.dumps(job)
+
+
+def test_youtube_reconnect_refreshes_same_format(monkeypatch):
+    selected = {"format_id": "232", "url": "https://example.invalid/first"}
+    capture = LiveCapture("https://youtu.be/example", youtube_format=selected)
+    urls = []
+
+    def decode(url):
+        urls.append(url)
+        if len(urls) == 1:
+            raise OSError("disconnected")
+
+    def refresh(source, timeout, format_id):
+        assert format_id == "232"
+        return "https://example.invalid/refreshed"
+
+    monkeypatch.setattr(capture, "_decode_av", decode)
+    monkeypatch.setattr(capture.stop, "wait", lambda _: False)
+    monkeypatch.setattr("webapp.capture.resolve_stream_url", refresh)
+    monkeypatch.setattr("webapp.capture.open_capture", lambda _: SimpleNamespace(
+        isOpened=lambda: False, release=lambda: None))
+    capture._read()
+    assert urls == [selected["url"], "https://example.invalid/refreshed"]
+    assert capture.reconnects == 1 and capture.error is None
 
 
 def test_live_violation_uses_media_time_and_ends_on_gap_or_epoch():
@@ -57,3 +180,104 @@ def test_capture_bounds_overflow_and_discards_old_epoch(monkeypatch):
     capture.done.set()
     assert [p.seq for p in capture.packets(lambda: None)] == [8]
     assert capture.dropped == 8
+
+
+def test_buffer_primes_four_media_seconds_and_drains_in_order():
+    stalled, resume = threading.Event(), threading.Event()
+
+    def burst():
+        for i in range(150):
+            if i == 119:
+                stalled.set()
+                assert resume.wait(2)
+            yield SimpleNamespace(seq=i, duration=3000, time_base=Fraction(1, 90000), size=500)
+
+    # Tốc độ danh nghĩa sai: thời lượng gói vẫn phải quyết định lúc phát.
+    with closing(_buffered_packets(burst(), 25, threading.Event())) as packets:
+        with ThreadPoolExecutor(1) as consumer:
+            first = consumer.submit(next, packets)
+            assert stalled.wait(2)
+            assert not first.done()
+            resume.set()
+            assert first.result(timeout=2).seq == 0
+        assert [p.seq for p in packets] == list(range(1, 150))
+
+
+@pytest.mark.parametrize(("size", "capacity"), [(100, 100), (1 << 20, 32)])
+def test_buffer_stops_at_duration_or_byte_limit_without_timestamps(size, capacity):
+    stop = threading.Event()
+    fetched = []
+
+    def source():
+        for i in range(500):
+            fetched.append(i)
+            yield SimpleNamespace(duration=None, time_base=None, size=size)
+
+    with closing(_buffered_packets(source(), 25, stop)) as packets:
+        next(packets)
+        assert capacity <= len(fetched) <= capacity + 1
+        stop.set()
+        assert list(packets) == []
+
+
+def test_buffered_capture_can_stop_while_waiting_for_inference():
+    capture = LiveCapture("https://youtu.be/example")
+    capture.buffered = True
+    image = np.zeros((16, 16, 3), dtype=np.uint8)
+    for i in range(4):
+        capture._offer(Packet(i, 0, i / 30, 1., image), 0)
+    with ThreadPoolExecutor(1) as worker:
+        blocked = worker.submit(capture._offer, Packet(4, 0, 4 / 30, 1., image), 0)
+        capture.stop.set()
+        blocked.result(timeout=1)
+    assert capture.dropped == 0
+    assert capture.frames.get_nowait().seq == 0
+
+
+def test_buffer_propagates_reader_error_after_delivering_tail():
+    def source():
+        yield SimpleNamespace(duration=1, time_base=Fraction(1, 30), size=200)
+        raise OSError("network timeout")
+
+    packets = _buffered_packets(source(), 30, threading.Event())
+    assert next(packets).size == 200
+    with pytest.raises(OSError, match="network timeout"):
+        next(packets)
+
+
+def test_buffered_frames_follow_pts_and_rebase_after_stall(monkeypatch):
+    capture = LiveCapture("https://youtu.be/example")
+    capture.buffered = True
+    clock = [10.]
+    monkeypatch.setattr("webapp.capture.time", SimpleNamespace(perf_counter=lambda: clock[0]))
+    monkeypatch.setattr(capture.stop, "wait", lambda sec: clock.__setitem__(0, clock[0] + sec))
+    image = np.zeros((16, 16, 3), dtype=np.uint8)
+
+    def frames():
+        for pts in (9000, 9040, 9080, 9120):
+            if pts == 9080:
+                clock[0] += 2
+            yield SimpleNamespace(pts=pts, time_base=Fraction(1, 1000), to_ndarray=lambda format: image)
+
+    capture._decode_frames(frames(), 25)
+    capture.done.set()
+    delivered = list(capture.packets(lambda: None))
+    assert [p.pts for p in delivered] == pytest.approx([9., 9.04, 9.08, 9.12])
+    assert [p.arrival for p in delivered] == pytest.approx([10., 10.04, 12.04, 12.08])
+    assert capture.dropped == 0
+
+
+def test_buffered_reconnect_skips_overlap_but_accepts_clock_restart(monkeypatch):
+    capture = LiveCapture("https://youtu.be/example")
+    capture.buffered = True
+    image = np.zeros((16, 16, 3), dtype=np.uint8)
+    delivered = []
+    monkeypatch.setattr(capture, "_offer", lambda packet, wait: delivered.append(packet.pts))
+    monkeypatch.setattr(capture.stop, "wait", lambda sec: False)
+
+    for timestamps in ([100, 101, 102], [101, 102, 103], [100, 101, 102, 103, 104], [0, 1]):
+        frames = (SimpleNamespace(pts=pts, time_base=Fraction(1, 25), to_ndarray=lambda format: image)
+                  for pts in timestamps)
+        capture._decode_frames(frames, 25)
+        capture._reset()
+    assert delivered == pytest.approx([4, 4.04, 4.08, 4.12, 4.16, 0, .04])

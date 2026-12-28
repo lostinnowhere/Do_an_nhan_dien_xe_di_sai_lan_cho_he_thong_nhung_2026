@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Chuyển Kaggle vehicle-detection-dataset (7 lớp) sang bộ 6 lớp xe cho LaneGuard.
+"""Chuyển bộ Kaggle vehicle-detection-dataset (7 lớp) sang bộ 6 lớp xe cho dự án.
 
-- Bỏ lớp `rickshaw` (xe lam/ba bánh, không phổ biến tại Việt Nam): xoá box
+- Bỏ lớp `rickshaw` (xe lam/ba bánh, không phổ biến tại Việt Nam): xóa khung bao
   rickshaw khỏi ảnh có nhiều lớp, loại ảnh chỉ có mỗi rickshaw.
-- Giữ nguyên 6 lớp: bicycle, bus, car, motorbike, truck, van.
-- Ảnh gốc dùng symlink, chỉ ghi lại label và data.yaml.
-- Kiểm tra label (5 trường, class hợp lệ, toạ độ chuẩn hoá, box dương, không
-  vượt biên). Bỏ box trùng hệt nhau ở train; giữ nguyên valid/test.
-- `--extra-manifest`: trộn thêm ảnh external chỉ vào train từ manifest CSV
-  (cột: image_path,source_image_id,source,license,annotation_version,
-  camera_session,split,class_name,x1,y1,x2,y2; toạ độ pixel).
+- Giữ nguyên 6 lớp: bicycle (xe đạp), bus (xe buýt), car (ô tô con),
+  motorbike (xe máy), truck (xe tải), van (xe van).
+- Ảnh gốc dùng liên kết tượng trưng (symlink), chỉ ghi lại nhãn (label) và data.yaml.
+- Kiểm tra nhãn (5 trường, mã lớp hợp lệ, tọa độ chuẩn hóa, khung bao có diện tích
+  dương, không vượt biên). Bỏ khung bao trùng hệt nhau ở tập huấn luyện (train);
+  giữ nguyên tập xác thực (valid) và tập kiểm thử (test).
+- `--extra-manifest`: trộn thêm ảnh bên ngoài chỉ vào tập huấn luyện từ tệp kê khai
+  CSV (manifest; cột: image_path,source_image_id,source,license,annotation_version,
+  camera_session,split,class_name,x1,y1,x2,y2; tọa độ theo điểm ảnh).
 - Ghi `dataset_manifest.json` và `class_counts.json` vào thư mục đích.
 
 Cách dùng:
@@ -59,7 +61,7 @@ ORIGINAL_SOURCE = {
     "name": "ai-traffic-system (Roboflow)",
     "url": "https://universe.roboflow.com/object-detection-sn8ac/ai-traffic-system/dataset/1",
     "license": "CC BY 4.0",
-    "note": "Ảnh resize 640x640 stretch; bỏ lớp rickshaw; giữ split gốc.",
+    "note": "Ảnh được đổi cỡ thành 640x640 (kéo giãn); bỏ lớp rickshaw; giữ nguyên cách chia tập gốc.",
 }
 
 
@@ -69,12 +71,12 @@ def parse_label_line(line: str) -> tuple[int, float, float, float, float]:
         raise ValueError("cần đúng 5 trường")
     class_id = int(float(parts[0]))
     if class_id not in range(len(KEEP)):
-        raise ValueError(f"class id ngoài phạm vi: {class_id}")
+        raise ValueError(f"mã lớp ngoài phạm vi: {class_id}")
     x, y, w, h = (float(value) for value in parts[1:])
     if not all(math.isfinite(value) for value in (x, y, w, h)):
         raise ValueError("toạ độ không hữu hạn")
     if w <= 0 or h <= 0:
-        raise ValueError("box không có diện tích dương")
+        raise ValueError("khung bao không có diện tích dương")
     if not all(0.0 <= value <= 1.0 for value in (x, y, w, h)):
         raise ValueError("toạ độ ngoài [0, 1]")
     eps = 1e-6
@@ -84,7 +86,7 @@ def parse_label_line(line: str) -> tuple[int, float, float, float, float]:
         or x + w / 2 > 1 + eps
         or y + h / 2 > 1 + eps
     ):
-        raise ValueError("box vượt biên ảnh")
+        raise ValueError("khung bao vượt biên ảnh")
     return class_id, x, y, w, h
 
 
@@ -164,7 +166,7 @@ def convert_split(
 
         if not valid_boxes:
             if kept:
-                # Toàn bộ box hỏng/trùng -> bỏ ảnh khỏi split.
+                # Toàn bộ khung bao hỏng/trùng -> bỏ ảnh khỏi tập.
                 n_invalid += 1
                 continue
             n_empty += 1
@@ -205,7 +207,7 @@ def load_extra_manifest(
     dst_train_images: Path,
     dst_train_labels: Path,
 ) -> tuple[int, int, Counter[int], list[dict], dict]:
-    """Đọc manifest CSV external, validate và ghi ảnh/label vào train."""
+    """Đọc tệp kê khai CSV bên ngoài, kiểm tra và ghi ảnh/nhãn vào tập huấn luyện."""
     base = manifest_path.parent
     grouped: OrderedDict[str, list[dict[str, str]]] = OrderedDict()
     audit = Counter()
@@ -221,7 +223,7 @@ def load_extra_manifest(
             "x1", "y1", "x2", "y2",
         }
         if not reader.fieldnames or not required.issubset(reader.fieldnames):
-            raise SystemExit(f"Manifest thiếu cột: {sorted(required - set(reader.fieldnames or []))}")
+            raise SystemExit(f"Tệp kê khai thiếu cột: {sorted(required - set(reader.fieldnames or []))}")
         for row in reader:
             grouped.setdefault(row["image_path"], []).append(row)
 
@@ -229,14 +231,14 @@ def load_extra_manifest(
     for image_rel, rows in grouped.items():
         meta = rows[0]
         if meta["split"] != "train":
-            raise SystemExit(f"Extra chỉ được phép vào train: {image_rel} split={meta['split']}")
+            raise SystemExit(f"Ảnh bổ sung chỉ được phép vào tập huấn luyện: {image_rel} split={meta['split']}")
         image_path = Path(image_rel)
         if not image_path.is_absolute():
             image_path = base / image_path
         if not image_path.is_file():
-            raise SystemExit(f"Không tìm thấy ảnh extra: {image_path}")
+            raise SystemExit(f"Không tìm thấy ảnh bổ sung: {image_path}")
         if image_path.suffix.lower() not in IMAGE_EXTS:
-            raise SystemExit(f"Định dạng ảnh extra không hỗ trợ: {image_path}")
+            raise SystemExit(f"Định dạng ảnh bổ sung không hỗ trợ: {image_path}")
 
         with Image.open(image_path) as image:
             width, height = image.size
@@ -244,7 +246,7 @@ def load_extra_manifest(
         for row in rows:
             ext_name = row["class_name"]
             if ext_name not in EXTERNAL_CLASS_MAP:
-                raise SystemExit(f"Nhãn external chưa map: {ext_name!r} ({image_rel})")
+                raise SystemExit(f"Nhãn bên ngoài chưa ánh xạ: {ext_name!r} ({image_rel})")
             target = EXTERNAL_CLASS_MAP[ext_name]
             class_id = CLASS_IDS[target]
             try:
@@ -314,7 +316,7 @@ def load_extra_manifest(
 
 
 def _clip_box(x1: float, y1: float, x2: float, y2: float, width: int, height: int):
-    """Clip box pixel vào biên ảnh; nới dung sai 1px, vượt quá coi là hỏng."""
+    """Cắt khung bao theo tọa độ điểm ảnh vào biên ảnh; nới dung sai 1 điểm ảnh, vượt quá coi là hỏng."""
     tol = 1.0
     if x1 < -tol or y1 < -tol or x2 > width + tol or y2 > height + tol:
         return "invalid", x1, y1, x2, y2
@@ -325,7 +327,7 @@ def _clip_box(x1: float, y1: float, x2: float, y2: float, width: int, height: in
 
 
 def verify_membership(src_root: Path, dst_root: Path) -> None:
-    """Đảm bảo valid/test giữ nguyên danh sách ảnh so với nguồn gốc."""
+    """Đảm bảo tập xác thực (valid) và tập kiểm thử (test) giữ nguyên danh sách ảnh so với nguồn gốc."""
     for split in ("valid", "test"):
         src_names = sorted(p.name for p in (src_root / split / "images").iterdir())
         dst_names = sorted(p.name for p in (dst_root / split / "images").iterdir())
@@ -342,7 +344,7 @@ def main() -> None:
     parser.add_argument("--dst", default="data/vehicle-detection-6c")
     parser.add_argument("--output", default=None, help="alias của --dst")
     parser.add_argument("--extra-manifest", type=Path, default=None,
-                        help="CSV external boxes (pixel) chỉ trộn vào train")
+                        help="Tệp CSV khung bao bên ngoài (điểm ảnh), chỉ trộn vào tập huấn luyện")
     parser.add_argument("--reference", type=Path, default=None,
                         help="Dataset 6 lớp gốc để đối chiếu thành viên valid/test")
     args = parser.parse_args()
@@ -358,7 +360,7 @@ def main() -> None:
     split_sources: list[str] = []
 
     for name in ("train", "valid", "test"):
-        # Train của v1 đã sạch box trùng; valid/test giữ nguyên vì là holdout.
+        # Tập huấn luyện của đợt dữ liệu v1 đã sạch khung bao trùng; tập xác thực/kiểm thử giữ nguyên vì dùng để đánh giá độc lập (holdout).
         result = convert_split(
             src / name,
             dst / SPLITS[name],
@@ -379,7 +381,7 @@ def main() -> None:
     if args.extra_manifest is not None:
         manifest = args.extra_manifest
         if not manifest.is_file():
-            raise SystemExit(f"Không tìm thấy extra manifest: {manifest}")
+            raise SystemExit(f"Không tìm thấy tệp kê khai bổ sung: {manifest}")
         n_images, n_boxes, counts, records, extra_audit = load_extra_manifest(
             manifest, dst / "train" / "images", dst / "train" / "labels"
         )
@@ -451,9 +453,9 @@ def main() -> None:
     (dst / "class_counts.json").write_text(
         json.dumps(class_counts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"Wrote {dst / 'data.yaml'}")
-    print(f"Wrote {dst / 'dataset_manifest.json'}")
-    print(f"Wrote {dst / 'class_counts.json'}")
+    print(f"Đã ghi {dst / 'data.yaml'}")
+    print(f"Đã ghi {dst / 'dataset_manifest.json'}")
+    print(f"Đã ghi {dst / 'class_counts.json'}")
 
 
 if __name__ == "__main__":

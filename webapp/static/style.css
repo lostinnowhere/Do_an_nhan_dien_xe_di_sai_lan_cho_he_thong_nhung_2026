@@ -459,6 +459,7 @@ select:focus-visible {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
+  contain: layout paint;
   background: #0d151b;
 }
 
@@ -476,6 +477,9 @@ select:focus-visible {
   border: 0;
   background: #000;
   object-fit: contain;
+}
+
+.lane-preview video {
   pointer-events: none;
 }
 
@@ -491,6 +495,26 @@ select:focus-visible {
 
 .lane-canvas.is-dragging {
   cursor: grabbing;
+}
+
+/* Chỉ các điểm kéo nhận thao tác trên trình phát YouTube. */
+.lane-preview:has(iframe) + .lane-canvas:not(.is-dragging) {
+  pointer-events: none;
+}
+
+.lane-handle {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: grab;
+}
+
+.lane-player-note {
+  margin: 0;
+  padding: 12px;
+  color: #fff;
 }
 
 .status-panel {
@@ -1059,7 +1083,7 @@ tbody tr:hover {
 
   .workspace {
     height: auto;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .workspace-main {
@@ -1181,7 +1205,7 @@ tbody tr:hover {
 }
 
 
-/* Hide scrollbars */
+/* Ẩn thanh cuộn */
 * {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1191,7 +1215,7 @@ tbody tr:hover {
 }
 
 
-/* Summary: show only Track, Loại xe, Frame VP */
+/* Bảng tóm tắt: chỉ hiện Mã theo dõi, Loại xe, Khung hình vi phạm */
 .summary-table th:nth-child(3),
 .summary-table th:nth-child(4),
 .summary-table th:nth-child(6),

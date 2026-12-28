@@ -1,4 +1,4 @@
-"""Đối chiếu các track với mẫu điểm dương đã đánh dấu trên video gốc."""
+"""Đối chiếu các mã theo dõi (track) với mẫu điểm dương (vị trí có xe) đã đánh dấu trên video gốc."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ def score(probes, tracks):
     hits = Counter()
     misses = []
     for row in probes.itertuples(index=False):
-        # Khoảng đệm 3 pixel cho nhãn điểm thủ công. Không suy diễn FP/AP từ mẫu dương.
+        # Khoảng đệm 3 điểm ảnh cho nhãn điểm thủ công. Không suy diễn dương tính giả (FP) hay độ chính xác trung bình (AP) từ mẫu dương.
         candidates = tracks[(tracks.frame == row.frame) & (tracks.class_name == row.class_name)
                             & (tracks.lane_name != "unknown")
                             & (tracks.x1 - 3 <= row.x) & (tracks.x2 + 3 >= row.x)

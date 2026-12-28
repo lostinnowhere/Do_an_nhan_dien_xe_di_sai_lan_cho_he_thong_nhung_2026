@@ -1,7 +1,7 @@
-"""Pipeline lõi dùng cho web demo.
+"""Quy trình xử lý chính dùng cho bản thử nghiệm web.
 
-Logic bám theo notebook: detect + ByteTrack, gán làn, xác nhận vi phạm
-theo chuỗi frame liên tiếp, xuất CSV/clip/ảnh.
+Logic bám theo sổ tay phân tích: phát hiện và theo dõi bằng ByteTrack, gán làn,
+xác nhận vi phạm theo chuỗi khung hình liên tiếp, xuất CSV, đoạn video và ảnh.
 """
 
 from __future__ import annotations
@@ -26,9 +26,10 @@ from .capture import open_capture
 from .inference import Tracker
 from .sources import SourceError, check_live_status, is_youtube_url, resolve_stream_url
 
-# OpenCV's bundled FFmpeg (bản trong image) không tự tìm CA store của hệ
-# thống, nên mở HLS/YouTube HTTPS bị "certificate verify failed". Chỉ đặt khi
-# file CA có thật; biến đã có sẵn thì giữ nguyên.
+# FFmpeg đi kèm OpenCV (bản trong ảnh Docker) không tự tìm kho chứng chỉ CA của
+# hệ thống, nên mở HTTP Live Streaming (HLS, giao thức truyền video phân đoạn)
+# hoặc YouTube qua HTTPS có thể lỗi xác minh chứng chỉ. Chỉ đặt khi tệp CA có thật;
+# biến môi trường đã có sẵn thì giữ nguyên.
 _CA_FILE = Path("/etc/ssl/certs/ca-certificates.crt")
 if _CA_FILE.is_file():
     os.environ.setdefault("SSL_CERT_FILE", str(_CA_FILE))
@@ -54,14 +55,14 @@ VEHICLE_LABELS_VI = {
 TWO_WHEEL_CLASSES = {"motorbike", "bicycle"}
 
 # Chỉ xét nửa phải đường (chiều xe đi), cố định 2 làn: lane_1 (sát lề)
-# dành cho xe 2 bánh; lane_2 dành cho ô tô. lanes.json có thể ghi
+# dành cho xe hai bánh; lane_2 dành cho ô tô. lanes.json có thể ghi
 # allowed_classes theo biển báo thực tế.
 MOTORBIKE_LANE_CLASSES = {"motorbike", "bicycle"}
 CAR_LANE_CLASSES = {"car", "bus", "truck", "van"}
 LANE_COUNT = 2
 
-# Chỉ tính vi phạm khi xe di chuyển từ dưới lên (vietnam traffic);
-# trường hợp đi từ trên xuống (ngược chiều) không tính.
+# Chỉ tính vi phạm khi xe di chuyển từ dưới lên (theo quy ước giao thông
+# Việt Nam); trường hợp đi từ trên xuống (ngược chiều) không tính.
 MIN_DIRECTION_DELTA_Y = 20
 RIGHT_DIRECTION_LANES = {"lane_1", "lane_2"}
 
@@ -99,20 +100,20 @@ def lane_rule(name: str, allowed_classes: Any = None) -> set[str] | None:
 
 
 class PipelineError(RuntimeError):
-    """Lỗi input hoặc pipeline, được trả về job ở trạng thái error."""
+    """Lỗi dữ liệu đầu vào hoặc quy trình xử lý, được trả về khi phiên có trạng thái `error` (lỗi)."""
 
 
 class JobCancelled(RuntimeError):
-    """Job bị người dùng dừng giữa chừng."""
+    """Phiên xử lý bị người dùng dừng giữa chừng."""
 
 
 def is_stream_source(source: str | Path) -> bool:
-    """Nguồn camera: RTSP/RTMP/HTTP URL (có prefix scheme) hoặc đường dẫn file."""
+    """Nguồn camera: địa chỉ URL theo giao thức RTSP/RTMP/HTTP (có tiền tố giao thức) hoặc đường dẫn tệp."""
     return str(source).strip().lower().startswith(STREAM_PREFIXES)
 
 
 def resolve_media_source(source: str | Path) -> str:
-    """Đổi link YouTube thành URL luồng; nguồn khác giữ nguyên."""
+    """Đổi đường liên kết YouTube thành URL luồng phát được; nguồn khác giữ nguyên."""
     try:
         return resolve_stream_url(str(source))
     except SourceError as exc:
@@ -145,10 +146,10 @@ def write_progress(
 
 
 def validate_lanes(raw: Any) -> list[dict[str, Any]]:
-    """Kiểm tra lanes.json và trả về dữ liệu đã chuẩn hóa."""
+    """Kiểm tra tệp cấu hình làn (lanes.json) và trả về dữ liệu đã chuẩn hóa."""
     if not isinstance(raw, list) or len(raw) != LANE_COUNT:
         raise PipelineError(
-            f"lanes.json phải là danh sách đúng {LANE_COUNT} làn (lane_1, lane_2)"
+            f"Tệp lanes.json phải có đúng {LANE_COUNT} làn (lane_1 và lane_2)"
         )
 
     lanes: list[dict[str, Any]] = []
@@ -156,7 +157,7 @@ def validate_lanes(raw: Any) -> list[dict[str, Any]]:
 
     for index, item in enumerate(raw):
         if not isinstance(item, dict):
-            raise PipelineError(f"Làn {index + 1} phải là object")
+            raise PipelineError(f"Phần tử làn {index + 1} phải là một đối tượng JSON")
 
         name = str(item.get("name", "")).strip()
         if not LANE_NAME_RE.fullmatch(name):
@@ -167,7 +168,7 @@ def validate_lanes(raw: Any) -> list[dict[str, Any]]:
             raise PipelineError(f"Tên làn bị trùng: {name}")
         if lane_rule(name) is None:
             raise PipelineError(
-                f"Làn {name!r} chưa có rule. Dùng lane_1 (xe máy/xe đạp) "
+                f"Làn {name!r} chưa có quy tắc phân loại xe. Dùng lane_1 (xe máy/xe đạp) "
                 "và lane_2 (ô tô)."
             )
 
@@ -176,15 +177,16 @@ def validate_lanes(raw: Any) -> list[dict[str, Any]]:
         if allowed_raw is not None:
             if not isinstance(allowed_raw, (list, tuple)) or not allowed_raw:
                 raise PipelineError(
-                    f"allowed_classes của làn {name} phải là danh sách không rỗng"
+                    f"Danh sách lớp xe được phép (allowed_classes) của làn {name} phải là mảng không rỗng"
                 )
             parsed_allowed: set[str] = set()
             for class_name in allowed_raw:
                 class_name = str(class_name).strip()
                 if class_name not in VEHICLE_CLASSES:
                     raise PipelineError(
-                        f"Lớp {class_name!r} của làn {name} không hợp lệ. "
-                        f"Dùng: {', '.join(sorted(VEHICLE_CLASSES))}."
+                        f"Lớp xe {class_name!r} của làn {name} không hợp lệ. "
+                    "Mã lớp hợp lệ: bicycle (xe đạp), bus (xe buýt), car (ô tô), "
+                    "motorbike (xe máy), truck (xe tải), van (xe van)."
                     )
                 parsed_allowed.add(class_name)
             allowed = sorted(parsed_allowed)
@@ -206,7 +208,7 @@ def validate_lanes(raw: Any) -> list[dict[str, Any]]:
 
         area = cv2.contourArea(np.asarray(parsed, dtype=np.float32))
         if area < 1:
-            raise PipelineError(f"Polygon làn {name} không có diện tích")
+            raise PipelineError(f"Đa giác của làn {name} không có diện tích")
 
         seen.add(name)
         lane: dict[str, Any] = {"name": name, "points": parsed}
@@ -221,9 +223,9 @@ def load_lanes(path: Path) -> list[dict[str, Any]]:
     try:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
-        raise PipelineError(f"Không tìm thấy lanes.json: {path}") from exc
+        raise PipelineError(f"Không tìm thấy tệp cấu hình làn (lanes.json): {path}") from exc
     except json.JSONDecodeError as exc:
-        raise PipelineError(f"lanes.json không phải JSON hợp lệ: {exc}") from exc
+        raise PipelineError(f"Tệp cấu hình làn (lanes.json) không phải JSON hợp lệ: {exc}") from exc
     return validate_lanes(raw)
 
 
@@ -234,7 +236,7 @@ def scale_lanes(
     dst_width: int,
     dst_height: int,
 ) -> list[dict[str, Any]]:
-    """Scale làn mẫu theo chiều rộng/cao của video."""
+    """Thu phóng làn mẫu theo chiều rộng và chiều cao của video."""
     if src_width <= 0 or src_height <= 0 or dst_width <= 0 or dst_height <= 0:
         raise PipelineError("Kích thước video không hợp lệ")
 
@@ -311,7 +313,7 @@ def default_trapezoid(width: int, height: int) -> list[list[float]]:
 def trapezoid_from_lanes(
     lanes: list[dict[str, Any]], width: int, height: int
 ) -> list[list[float]]:
-    """Bao hình thang của các làn đã có, theo đúng hệ pixel của frame."""
+    """Bao hình thang của các làn đã có, theo đúng hệ tọa độ điểm ảnh của khung hình."""
     xs = [float(p[0]) for lane in lanes for p in lane["points"]]
     ys = [float(p[1]) for lane in lanes for p in lane["points"]]
     if not xs or not ys:
@@ -333,7 +335,7 @@ def trapezoid_from_lanes(
 
 
 def probe_video(source: str | Path) -> dict[str, Any]:
-    """Đọc thông tin từ file video hoặc stream RTSP/RTMP/HTTP."""
+    """Đọc thông tin từ tệp video hoặc luồng RTSP/RTMP/HTTP."""
     cap = open_capture(source)
     if not cap.isOpened():
         cap.release()
@@ -376,7 +378,7 @@ def pick_device(requested: str = "auto") -> str:
 
 
 def prepare_lanes(lanes: list[dict[str, Any]]) -> list[tuple[str, np.ndarray]]:
-    """Chuyển polygon sang mảng int32 một lần, dùng lại cho mọi detection."""
+    """Chuyển đa giác sang mảng số nguyên 32 bit một lần, dùng lại cho mọi lượt phát hiện."""
     return [
         (str(lane["name"]), np.asarray(lane["points"], dtype=np.int32))
         for lane in lanes
@@ -446,7 +448,7 @@ def violation_label(
 
 
 def track_moves_up(df: pd.DataFrame, track_id: int, min_delta_y: int = MIN_DIRECTION_DELTA_Y) -> bool:
-    """Track di chuyển từ dưới lên (bottom_y giảm) nếu chênh lệch lớn."""
+    """Phương tiện di chuyển từ dưới lên (giá trị bottom_y giảm) nếu chênh lệch vượt ngưỡng."""
     group = df[df["track_id"] == track_id]
     if len(group) < 2:
         return False
@@ -460,7 +462,7 @@ def confirm_violations(
     min_frames: int,
     lane_rules: dict[str, Any] | None = None,
 ) -> pd.DataFrame:
-    """Gán run_id và chỉ xác nhận run sai làn đủ dài, liên tiếp."""
+    """Gán run_id và chỉ xác nhận chuỗi vi phạm đủ dài, liên tiếp."""
     result = df.copy()
     if result.empty:
         result["wrong_lane"] = pd.Series(dtype="bool")
@@ -474,8 +476,8 @@ def confirm_violations(
     rules = lane_rules or {}
     result = result.sort_values(["track_id", "frame"]).reset_index(drop=True)
 
-    # Chỉ tính vi phạm khi track di chuyển từ dưới lên và nằm trên
-    # nửa phải đường (vietnam traffic).
+    # Chỉ tính vi phạm khi phương tiện di chuyển từ dưới lên và nằm trên
+    # nửa phải đường (theo quy ước giao thông Việt Nam).
     up_tracks = {
         int(track_id)
         for track_id in result["track_id"].unique()
@@ -576,7 +578,7 @@ def _detect_and_track(
     try:
         while not max_frames or frame_id < max_frames:
             if should_stop is not None and should_stop():
-                raise JobCancelled("Đã dừng bởi người dùng")
+                raise JobCancelled("Người dùng đã dừng.")
             begin = time.perf_counter()
             ok, original = cap.read()
             if not ok:
@@ -601,7 +603,7 @@ def _detect_and_track(
 
     elapsed = time.perf_counter() - started
     if frame_id == 0:
-        raise PipelineError("Không đọc được frame từ video")
+        raise PipelineError("Không đọc được khung hình từ video")
 
     stats = {
         "frames_processed": frame_id,
@@ -690,7 +692,7 @@ def _annotate_frame(
     cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 2)
     cv2.putText(
         frame,
-        f"ID {track_id} | {class_name} | {violation_type} | event {event}",
+        f"Mã {track_id} | {VEHICLE_LABELS_VI.get(class_name, class_name)} | sai làn | lượt {event}",
         (x1, max(18, y1 - 6)),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.45,
@@ -711,11 +713,11 @@ def _save_clips(
     on_event: Callable[[dict[str, Any]], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """Xuất mỗi run vi phạm thành một clip, đọc nguồn đúng một lần.
+    """Xuất mỗi chuỗi vi phạm thành một đoạn video, đọc nguồn đúng một lần.
 
-    Bản cũ mở lại video/luồng cho từng clip. Với RTSP điều đó vừa chậm vừa
-    sai (luồng live không phát lại frame cũ). Ở đây mọi writer được ghi
-    song song trong một lượt đọc tuần tự.
+    Bản cũ mở lại video hoặc luồng cho từng đoạn video. Với RTSP, cách đó vừa
+    chậm vừa sai (luồng trực tiếp không phát lại khung hình cũ). Ở đây mọi
+    đối tượng ghi hình được ghi song song trong một lượt đọc tuần tự.
     """
     if detail.empty:
         return []
@@ -728,13 +730,13 @@ def _save_clips(
     cap = open_capture(source)
     if not cap.isOpened():
         cap.release()
-        raise PipelineError("Không mở được video để xuất clip")
+        raise PipelineError("Không mở được nguồn video để xuất đoạn video")
 
     frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     if frame_width <= 0 or frame_height <= 0:
         cap.release()
-        raise PipelineError("Video không có kích thước hợp lệ để xuất clip")
+        raise PipelineError("Video không có kích thước hợp lệ để xuất đoạn video")
     if fps <= 0:
         fps = 25.0
 
@@ -807,7 +809,7 @@ def _save_clips(
         item = events[index]
         writer = item["writer"]
         if writer is None:
-            # Chưa kịp mở (luồng kết thúc sớm): không có clip.
+            # Chưa kịp mở (luồng kết thúc sớm): không có đoạn video.
             item["ok"] = False
             completed += 1
             if on_progress is not None:
@@ -856,8 +858,8 @@ def _save_clips(
     try:
         while frame_id < max_end:
             if should_stop is not None and should_stop():
-                raise JobCancelled("Đã dừng bởi người dùng")
-            # File: nhảy qua khoảng trống giữa các đoạn thay vì đọc mọi frame.
+                raise JobCancelled("Người dùng đã dừng.")
+            # Tệp video: nhảy qua khoảng trống giữa các đoạn thay vì đọc mọi khung hình.
             if not active and not stream_source and next_pos < total:
                 target = max(1, events[ordered[next_pos]]["start_frame"])
                 if frame_id < target - 1 and cap.set(cv2.CAP_PROP_POS_FRAMES, target - 1):
@@ -889,7 +891,7 @@ def _save_clips(
                     if not writer.isOpened():
                         writer.release()
                         raise PipelineError(
-                            f"Không tạo được clip: {item['final_path'].stem}"
+                            f"Không tạo được đoạn video: {item['final_path'].stem}"
                         )
                     item["writer"] = writer
 
@@ -921,7 +923,7 @@ def _save_clips(
     finally:
         cap.release()
         if cancelled:
-            # Dừng: bỏ các clip đang ghi dở, giữ clip đã xong.
+            # Dừng: bỏ các đoạn video đang ghi dở, giữ đoạn video đã xong.
             for item in events:
                 if item["writer"] is not None:
                     item["writer"].release()
@@ -952,6 +954,7 @@ def run_pipeline(
     imgsz: int | tuple[int, int],
     device: str,
     roi_padding: float | None = None,
+    lane_reference: tuple[int, int] | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     job_dir = Path(job_dir)
@@ -960,7 +963,7 @@ def run_pipeline(
 
     def check_stop() -> None:
         if should_stop is not None and should_stop():
-            raise JobCancelled("Đã dừng bởi người dùng")
+            raise JobCancelled("Người dùng đã dừng.")
 
     write_progress(job_dir, "probing", 2, "Đang đọc video")
     lanes = load_lanes(lanes_path)
@@ -977,13 +980,17 @@ def run_pipeline(
             if status.get("live") is False:
                 source = status.get("available_recording_url") or source
                 vod = True
-                write_progress(job_dir, "probing", 3, "Livestream offline, chuyển sang video đã đăng")
+                write_progress(job_dir, "probing", 3, "Nguồn trực tiếp đã kết thúc; chuyển sang video lưu trữ")
         if not vod:
             return run_live(job_dir, source, lanes, weights=weights, device=resolved_device,
                             conf=conf, imgsz=imgsz, roi_padding=roi_padding, min_frames=min_frames,
-                            max_frames=max_frames, check_stop=check_stop)
+                            max_frames=max_frames, check_stop=check_stop, lane_reference=lane_reference)
     source = resolve_media_source(source)
     info = probe_video(source)
+    if lane_reference:
+        # YouTube đã ngừng phát: bản ghi có thể khác kích thước khung vẽ.
+        lanes = scale_lanes(lanes, *lane_reference, info["width"], info["height"])
+        _atomic_json(lanes_path, lanes)
 
     total = info["frame_count"]
     if max_frames and total:
@@ -991,7 +998,7 @@ def run_pipeline(
     if not total:
         total = int(max_frames) if max_frames else 1
 
-    write_progress(job_dir, "tracking", 5, "Đang detect + tracking", frame=0)
+    write_progress(job_dir, "tracking", 5, "Đang phát hiện và theo dõi phương tiện", frame=0)
 
     def on_frame(frame_id: int) -> None:
         percent = 5 + (frame_id / max(1, total)) * 65
@@ -1000,7 +1007,7 @@ def run_pipeline(
             job_dir,
             "tracking",
             percent,
-            f"Đang tracking frame {label}",
+            f"Đang theo dõi khung hình {label}",
             frame=frame_id,
         )
 
@@ -1013,7 +1020,7 @@ def run_pipeline(
     positions.to_csv(job_dir / "vehicle_positions_by_frame.csv", index=False)
     check_stop()
 
-    write_progress(job_dir, "rules", 72, "Đang áp dụng rule sai làn")
+    write_progress(job_dir, "rules", 72, "Đang áp dụng quy tắc đi sai làn")
     rule_start = time.perf_counter()
     full = assign_lane_names(positions, lanes)
     lane_rules = {lane["name"]: lane.get("allowed_classes") for lane in lanes}
@@ -1055,18 +1062,18 @@ def run_pipeline(
     }
     _atomic_json(job_dir / "meta.json", meta)
 
-    write_progress(job_dir, "clips", 80, "Đang xuất clip vi phạm")
+    write_progress(job_dir, "clips", 80, "Đang tạo đoạn video được đánh dấu")
 
     def on_clip(index: int, count: int) -> None:
         write_progress(
             job_dir,
             "clips",
             80 + (index / max(1, count)) * 15,
-            f"Đang xuất clip {index}/{count}",
+            f"Đang xuất đoạn video {index}/{count}",
         )
 
     def on_event(event: dict[str, Any]) -> None:
-        # Mỗi clip xong được đẩy ngay vào meta để web hiện dần.
+        # Mỗi đoạn video xong được đưa ngay vào siêu dữ liệu để giao diện hiện dần.
         events_meta.append(event)
         meta["metrics"]["violation_events"] = len(events_meta)
         meta["metrics"]["clips"] = len(events_meta)
@@ -1081,7 +1088,7 @@ def run_pipeline(
 
     meta["metrics"]["violation_events"] = len(events_meta)
     meta["metrics"]["clips"] = len(events_meta)
-    # FPS end-to-end thật: gồm cả tracking và xuất clip.
+    # Tốc độ khung hình/giây thực tế từ đầu đến cuối: gồm cả theo dõi và xuất đoạn video.
     total_elapsed = time.perf_counter() - pipeline_started
     meta["metrics"]["tracking_sec"] = stats["elapsed_sec"]
     meta["metrics"]["elapsed_sec"] = round(total_elapsed, 3)

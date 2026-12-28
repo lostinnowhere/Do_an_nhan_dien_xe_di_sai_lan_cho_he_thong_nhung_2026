@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family='system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' role="img" aria-labelledby="title desc" xml:lang="vi">
+<title id="title">Giả lập phần cứng ARM64 bằng QEMU</title>
+<desc id="desc">Máy chủ Intel Core i7-12700 chạy QEMU 11 để giả lập máy ARM64 với 4 CPU ảo Cortex-A76 và RAM 4 GB. Chương trình C++17 phát hiện xe bằng YOLO11n trên Ubuntu 24.04. Tốc độ trên Raspberry Pi 5 cần đo trên thiết bị thật.</desc>
+<rect width="100%" height="100%" fill="#fafbfc"/>
+<text x="50" y="76" font-size="53" font-weight="bold" text-anchor="start" fill="#334155">Giả lập phần cứng ARM64 bằng QEMU</text>
+<text x="50" y="130" font-size="33" font-weight="normal" text-anchor="start" fill="#64748b">Kiểm tra khả năng chạy phần mềm cho Raspberry Pi 5</text>
+<g id="stage-1" transform="translate(50 182)"><rect x="0" y="0" width="444" height="356" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/><g transform="translate(102 27)">
+      <rect x="8" y="12" width="164" height="106" rx="9" fill="#334155"/>
+      <rect x="17" y="21" width="146" height="83" rx="3" fill="#e0f2fe"/>
+      <path d="M37 42l19 15-19 15m32 1h31" fill="none" stroke="#0369a1" stroke-width="7"/>
+      <path d="M78 118h24l5 19H73Z" fill="#64748b"/>
+      <path d="M54 138h72" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+      <rect x="184" y="6" width="49" height="135" rx="7" fill="#0369a1"/>
+      <path d="M195 24h27m-27 12h27" stroke="#e0f2fe" stroke-width="5"/>
+      <circle cx="208" cy="115" r="7" fill="#0ea5e9"/></g>
+<text x="222" y="228" font-size="35" font-weight="bold" text-anchor="middle" fill="#334155">Máy chủ x86_64</text>
+<text x="222" y="279" font-size="29" font-weight="normal" text-anchor="middle" fill="#334155">Intel Core i7-12700</text>
+<text x="222" y="324" font-size="26" font-weight="normal" text-anchor="middle" fill="#0369a1">Chạy trình giả lập QEMU</text>
+</g>
+<path d="M511 360h49m-14-14 14 14-14 14" stroke="#0369a1" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="stage-2" transform="translate(578 182)"><rect x="0" y="0" width="444" height="356" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/><g transform="translate(102 27)">
+      <path d="M22 91l98 45 98-45v10l-98 45-98-45Z" fill="#334155"/>
+      <path d="M22 91l98-45 98 45-98 45Z" fill="#0369a1"/>
+      <path d="M22 70l98 45 98-45V60l-98 45-98-45Z" fill="#334155"/>
+      <path d="M22 60l98-45 98 45-98 45Z" fill="#0ea5e9"/>
+      <path d="M22 34l98-32 98 32-98 42Z" fill="#e0f2fe" stroke="#0369a1"
+            stroke-width="4" stroke-linejoin="round"/>
+      <path d="M85 27L67 35l18 9m70-17 18 8-18 9m-25-25-20 33"
+            fill="none" stroke="#0369a1" stroke-width="6" stroke-linecap="round"/></g>
+<text x="222" y="228" font-size="35" font-weight="bold" text-anchor="middle" fill="#334155">QEMU 11</text>
+<text x="222" y="279" font-size="29" font-weight="normal" text-anchor="middle" fill="#334155">Kiểu máy: virt</text>
+<text x="222" y="324" font-size="26" font-weight="normal" text-anchor="middle" fill="#0369a1">Dịch lệnh ARM64 sang x86_64</text>
+</g>
+<path d="M1039 360h49m-14-14 14 14-14 14" stroke="#0369a1" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="stage-3" transform="translate(1106 182)"><rect x="0" y="0" width="444" height="356" fill="#f0f9ff" stroke="#0ea5e9" stroke-width="4"/><g transform="translate(102 27)">
+      <g stroke="#0369a1" stroke-width="6">
+        <path d="M35 3v144M55 3v144M75 3v144M95 3v144M115 3v144
+                 M3 35h144M3 55h144M3 75h144M3 95h144M3 115h144"/>
+        <rect x="16" y="16" width="118" height="118" rx="12" fill="#e0f2fe"/>
+      </g>
+      <path fill="#0369a1" d="M35 35h35v35H35ZM80 35h35v35H80ZM35 80h35v35H35ZM80 80h35v35H80Z"/>
+      <rect x="166" y="10" width="60" height="130" rx="5" fill="#0ea5e9"/>
+      <path d="M178 21h35v29h-35ZM178 60h35v29h-35ZM178 99h35v29h-35Z" fill="#334155"/>
+      <path d="M230 18v48m0 14v52" stroke="#0369a1" stroke-width="7" stroke-dasharray="6 4"/></g>
+<text x="222" y="228" font-size="35" font-weight="bold" text-anchor="middle" fill="#334155">Máy ảo ARM64</text>
+<text x="222" y="279" font-size="29" font-weight="normal" text-anchor="middle" fill="#334155">4 CPU ảo Cortex-A76</text>
+<text x="222" y="324" font-size="26" font-weight="normal" text-anchor="middle" fill="#0369a1">Bộ nhớ RAM: 4 GB</text>
+</g>
+<path d="M1328 538V590" stroke="#0ea5e9" stroke-width="4" stroke-dasharray="7 5"/>
+<g id="software" transform="translate(50 590)"><rect width="1500" height="146" fill="#e0f2fe" stroke="#cbd5e1" stroke-width="2"/>
+<text x="40" y="57" font-size="34" font-weight="bold" text-anchor="start" fill="#334155">Ubuntu 24.04 ARM64</text>
+<text x="40" y="104" font-size="29" font-weight="normal" text-anchor="start" fill="#0369a1">C++17 · OpenCV · ONNX Runtime</text>
+<path d="M750 27v92" stroke="#cbd5e1" stroke-width="2"/>
+<text x="802" y="57" font-size="33" font-weight="bold" text-anchor="start" fill="#334155">Phát hiện xe trong video mẫu</text>
+<text x="802" y="104" font-size="29" font-weight="normal" text-anchor="start" fill="#0369a1">YOLO11n · Số thực 32 bit (FP32)</text>
+</g>
+<text x="50" y="798" font-size="30" font-weight="bold" text-anchor="start" fill="#0369a1">Giới hạn của mô phỏng</text>
+<text x="50" y="845" font-size="30" font-weight="normal" text-anchor="start" fill="#334155">Cần kiểm tra tốc độ, GPU, chân GPIO và cổng camera CSI trên Raspberry Pi 5 thật.</text>
+</svg>

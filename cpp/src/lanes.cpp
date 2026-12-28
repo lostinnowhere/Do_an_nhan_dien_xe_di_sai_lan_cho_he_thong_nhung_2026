@@ -21,7 +21,7 @@ const std::set<std::string> kCarLane = {"car", "bus", "truck", "van"};
 
 cv::Rect lane_roi(const std::vector<Lane>& lanes, cv::Size size, double padding) {
   validate_lanes(lanes);
-  if (!(padding >= 0 && padding <= .5)) throw std::runtime_error("Đệm ROI không hợp lệ");
+  if (!(padding >= 0 && padding <= .5)) throw std::runtime_error("Độ đệm vùng quan tâm (ROI) không hợp lệ");
   int x0 = size.width, y0 = size.height, x1 = 0, y1 = 0;
   for (const auto& lane : lanes) {
     for (const auto& p : lane.points) {
@@ -87,14 +87,14 @@ std::string get_lane_name(float x, float y, const std::vector<PreparedLane>& lan
 }
 
 void confirm_violations(std::vector<DetRow>& rows, int min_frames) {
-  // Sắp theo track rồi thời gian để tính run_id.
+  // Sắp theo mã theo dõi rồi thời gian để tính run_id.
   std::stable_sort(rows.begin(), rows.end(), [](const DetRow& a, const DetRow& b) {
     if (a.track_id != b.track_id) return a.track_id < b.track_id;
     return a.frame < b.frame;
   });
 
-  // Chỉ tính vi phạm khi xe di chuyển từ dưới lên (vietnam traffic);
-  // trường hợp đi từ trên xuống (ngược chiều) không tính.
+  // Chỉ tính vi phạm khi xe di chuyển từ dưới lên (theo quy ước giao thông
+  // Việt Nam); trường hợp đi từ trên xuống (ngược chiều) không tính.
   const float min_delta_y = 20.0f;
   std::map<int, bool> seen_track;
   std::map<int, std::pair<float, float>> y_span;
@@ -118,8 +118,8 @@ void confirm_violations(std::vector<DetRow>& rows, int min_frames) {
     std::vector<size_t> indices;
   };
   std::map<std::pair<int, int>, RunInfo> runs;
-  std::map<int, int> current_run;               // track -> run_id hiện tại
-  std::map<int, std::pair<int, std::string>> prev;  // track -> (frame, lớp)
+  std::map<int, int> current_run;               // mã theo dõi -> run_id hiện tại
+  std::map<int, std::pair<int, std::string>> prev;  // mã theo dõi -> (khung hình, lớp)
   std::map<int, bool> prev_wrong;
   int run_seq = 0;
 

@@ -52,10 +52,10 @@ class Settings:
                 os.environ.get("WEB_WEIGHTS", root / "models" / "yolo11n_6c_ft.pt")
             ).resolve(),
             sample_video=Path(
-                os.environ.get("WEB_SAMPLE_VIDEO", root / "20221003-115037.mp4")
+                os.environ.get("WEB_SAMPLE_VIDEO", root / "samples" / "20221003-115037.mp4")
             ).resolve(),
             default_lanes=Path(
-                os.environ.get("WEB_DEFAULT_LANES", root / "results" / "lanes.json")
+                os.environ.get("WEB_DEFAULT_LANES", root / "samples" / "lanes.json")
             ).resolve(),
             max_upload_mb=max(1, _env_int("WEB_MAX_UPLOAD_MB", 200)),
             max_frames=max(0, _env_int("WEB_MAX_FRAMES", 0)),
@@ -70,7 +70,7 @@ class Settings:
             lane_reference_height=max(1, _env_int("WEB_LANE_REF_HEIGHT", 360)),
             camera_source=os.environ.get("WEB_CAMERA_SOURCE", "") or "",
             sources_file=Path(
-                os.environ.get("WEB_SOURCES_FILE", root / "results" / "sample_sources.json")
+                os.environ.get("WEB_SOURCES_FILE", root / "samples" / "sample_sources.json")
             ).resolve(),
             live_timeout=max(5, _env_int("WEB_LIVE_TIMEOUT", 25)),
         )

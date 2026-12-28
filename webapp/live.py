@@ -1,4 +1,4 @@
-"""Xác nhận theo thời gian quan sát; chỉ mã hóa clip cho sự kiện đã xác nhận."""
+"""Xác nhận theo thời gian quan sát; chỉ mã hóa đoạn video cho lượt vi phạm đã xác nhận."""
 
 import csv
 import time
@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from .capture import LiveCapture
-from .inference import Tracker
+from .inference import Tracker, lane_roi
 from .pipeline import (
     MIN_DIRECTION_DELTA_Y,
     PipelineError,
@@ -20,13 +20,15 @@ from .pipeline import (
     _safe_stem,
     lane_for_point,
     prepare_lanes,
+    scale_lanes,
     violation_label,
     write_progress,
 )
+from .sources import select_live_format
 
 
 def encode_clip(root, lanes, event, samples):
-    """Giữ thời gian giữa các quan sát, kể cả khi bị rớt frame."""
+    """Giữ thời gian giữa các quan sát, kể cả khi bị mất khung hình."""
     import av
 
     stem = _safe_stem(event["track_id"], event["class_name"], "wrong_lane", event["event"])
@@ -67,12 +69,12 @@ def encode_clip(root, lanes, event, samples):
 
 
 class LiveRules:
-    """Mỗi lượt vi phạm liên tục chỉ có một ID, độc lập với tốc độ đọc."""
+    """Mỗi lượt vi phạm liên tục chỉ có một mã định danh, không phụ thuộc tốc độ đọc."""
 
     def __init__(self, lanes, min_frames, on_confirm, on_finish, on_row):
         self.prepared = prepare_lanes(lanes)
         self.rules = {l["name"]: l.get("allowed_classes") for l in lanes}
-        self.duration = min_frames / 25  # Quy ước cũ: 10 ở 25 FPS → ngưỡng thời gian 0,4 s
+        self.duration = min_frames / 25  # Quy ước cũ: 10 khung hình ở 25 khung hình/giây → ngưỡng thời gian 0,4 giây
         self.on_confirm, self.on_finish = on_confirm, on_finish
         self.on_row = on_row
         self.active = {}
@@ -113,7 +115,7 @@ class LiveRules:
             })
             state["last"] = now
             state["count"] += 1
-            # Một JPEG gốc cho các xe trong cùng frame, tối đa 8 MiB/xe, 48 MiB đang giữ.
+            # Một ảnh JPEG gốc cho các xe trong cùng khung hình, tối đa 8 MiB mỗi xe, 48 MiB đang giữ.
             if jpeg is None:
                 ok, jpeg = cv2.imencode(".jpg", packet.image, [cv2.IMWRITE_JPEG_QUALITY, 95])
                 if not ok:
@@ -148,18 +150,41 @@ class LiveRules:
                                   incomplete=state["incomplete"])
 
 
+def youtube_lane_format(source, lanes, reference, imgsz, padding):
+    """Tính hệ số thu phóng trước khi YOLO thêm viền để giữ tỷ lệ ảnh."""
+    height, width = (imgsz, imgsz) if isinstance(imgsz, int) else imgsz
+
+    def resize_factor(w, h):
+        try:
+            scaled = scale_lanes(lanes, *reference, w, h)
+        except PipelineError:
+            # Đa giác quá nhỏ có thể mất diện tích ở độ phân giải thấp.
+            return float("inf")
+        x0, y0, x1, y1 = lane_roi(scaled, w, h, padding)
+        return min(width / (x1 - x0), height / (y1 - y0))
+
+    return select_live_format(source, resize_factor)
+
+
 def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_padding,
-             min_frames, max_frames, check_stop, paced=False):
-    """Không mở camera lần hai; CSV được ghi dần, metadata giữ 200 sự kiện gần nhất."""
+             min_frames, max_frames, check_stop, paced=False, lane_reference=None):
+    """Không mở camera lần hai; tệp CSV được ghi dần, siêu dữ liệu giữ 200 lượt gần nhất."""
     for folder in ("clips", "thumbs"):
         (root / folder).mkdir(exist_ok=True)
+    youtube_format = None
+    if lane_reference:
+        roi_padding = .05 if roi_padding is None else roi_padding
+        youtube_format = youtube_lane_format(source, lanes, lane_reference, imgsz, roi_padding)
+        check_stop()
+        lanes = scale_lanes(lanes, *lane_reference, youtube_format["width"], youtube_format["height"])
+        _atomic_json(root / "lanes.json", lanes)
     tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding)
     events, tasks = deque(maxlen=200), []
     elapsed_ms = Counter()
     times, ages = deque(maxlen=512), deque(maxlen=2048)
     count = detections = encoded = failures = saved = dropped = disk = 0
     start = last_report = time.perf_counter()
-    capture = LiveCapture(source, paced=paced)
+    capture = LiveCapture(source, paced=paced, youtube_format=youtube_format)
     meta = {"source": "camera", "settings": tracker.info, "summary": [], "metrics": {}}
     with (root / "vehicle_positions_by_frame.csv").open("w", newline="") as positions, \
             (root / "traffic_violations_summary.csv").open("w", newline="") as summary, \
@@ -196,7 +221,7 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                     continue
                 try:
                     event.update(future.result())
-                except Exception:  # noqa: BLE001 - giữ sự kiện cả khi codec hoặc đĩa lỗi
+                except Exception:  # noqa: BLE001 - giữ lượt vi phạm cả khi bộ mã hóa hoặc ổ đĩa lỗi
                     event.update(evidence="failed", incomplete=True)
                     failures += 1
                     dropped += event["frames"]
@@ -236,7 +261,7 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                         events=list(events), summary=overview)
             _atomic_json(root / "meta.json", meta)
             write_progress(root, "tracking", 5 + 90 * count / max_frames if max_frames else 5,
-                           f"Đã xử lý {count} frame · {count / sec:.1f} FPS", frame=count)
+                           f"Đã xử lý {count} khung hình · {count / sec:.1f} khung hình/giây", frame=count)
             if disk + positions.tell() + detail.tell() + summary.tell() > 2 << 30:
                 raise PipelineError("Đã đạt giới hạn bằng chứng 2 GiB/phiên. Hãy lưu kết quả.")
 
@@ -244,6 +269,10 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
             with capture:
                 waited = time.perf_counter()
                 for packet in capture.packets(check_stop):
+                    if not count and youtube_format and packet.image.shape[:2] != (
+                        youtube_format["height"], youtube_format["width"]
+                    ):
+                        raise PipelineError("Kích thước luồng YouTube khác với độ phân giải đã chọn.")
                     begin = time.perf_counter()
                     ages.append(1000 * (begin - packet.arrival))
                     elapsed_ms["capture_wait"] += 1000 * (begin - waited)
@@ -271,6 +300,6 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
             collect(wait=True)
             report()
     if not count:
-        raise PipelineError("Không đọc được frame từ camera")
+        raise PipelineError("Không đọc được khung hình từ camera")
     write_progress(root, "done", 100, "Hoàn tất")
     return meta

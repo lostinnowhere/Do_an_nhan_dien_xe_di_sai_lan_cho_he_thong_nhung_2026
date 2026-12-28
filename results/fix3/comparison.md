@@ -1,39 +1,61 @@
-# LaneGuard Fix3 — kết quả trước/sau
+# Kết quả đánh giá mô hình và xử lý video
 
-Phương pháp, dữ liệu và giới hạn: [nhật ký Fix3](README.md).
+Phương pháp, điều kiện đo và giới hạn: [nhật ký thí nghiệm](README.md). Số liệu theo từng lượt: [bảng tính](../finetuning.xlsx) và [nhật ký CSV](../finetune-testing.csv).
 
-## Fine-tune và INT8: validation 1053 ảnh
+**Thuật ngữ:** mAP là độ chính xác trung bình của mô hình phát hiện; mAP50 dùng ngưỡng giao trên hợp (IoU) bằng 0,50; mAP50–95 lấy trung bình qua 10 ngưỡng IoU từ 0,50 đến 0,95. F1 kết hợp tỷ lệ dự đoán đúng và tỷ lệ phát hiện được. MAPE là sai số phần trăm tuyệt đối trung bình khi đếm khung bao theo loại xe. Các chỉ số mAP và F1 càng cao càng tốt; MAPE càng thấp càng tốt.
 
-| run | mAP50 | mAP50-95 | F1@0.25 | MAPE@0.25 | truck AP50-95 | van AP50-95 | motorbike AP50-95 | MB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| base_int8 | 0.6067 | 0.3937 | 0.7354 | 0.0824 | 0.3316 | 0.2172 | 0.384 | 3.03 |
-| ft1_fp32 | 0.6393 | 0.4184 | 0.7591 | 0.0511 | 0.353 | 0.2374 | 0.4117 | 10.67 |
-| ft1_int8 | 0.6378 | 0.408 | 0.751 | 0.0601 | 0.3597 | 0.2286 | 0.3931 | 3.03 |
-| ft1_static17 | 0.6207 | 0.3909 | 0.74 | 0.1059 | 0.3204 | 0.2259 | 0.3875 | 3.18 |
-| ft1_mixed | 0.6363 | 0.4138 | 0.7553 | 0.0625 | 0.3609 | 0.2303 | 0.4036 | 3.06 |
-| D_fp32 | 0.6408 | 0.4184 | 0.7591 | 0.0555 | 0.3486 | 0.2396 | 0.4071 | 10.67 |
-| D_int8 | 0.6375 | 0.413 | 0.7553 | 0.0408 | 0.3513 | 0.2364 | 0.3949 | 3.03 |
-| E_fp32 | 0.6386 | 0.4163 | 0.7593 | 0.0708 | 0.3406 | 0.2389 | 0.4095 | 10.67 |
-| E_int8 | 0.6337 | 0.41 | 0.7576 | 0.0521 | 0.3369 | 0.2401 | 0.393 | 3.03 |
+## Đánh giá trên tập kiểm thử
 
-## ROI: median 3 lần đo trên cùng 736 frame
+Ba mô hình được đánh giá trên cùng 810 ảnh và 2.276 khung bao gán nhãn bằng PyTorch. F1 dùng ngưỡng tin cậy 0,25.
 
-| case | tensor H×W | infer ms | frame p95 ms | track FPS | e2e FPS | hits/27 | ID changes | clips |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| full640 | 640×640 | 105.67 | 136.38 | 9.08 | 8.64 | 19 | 1 | 4 |
-| crop640 | 640×640 | 99.26 | 126.2 | 9.61 | 9.37 | 18 | 1 | 8 |
-| crop416 | 416×416 | 44.5 | 54.84 | 20.96 | 19.63 | 18 | 1 | 9 |
-| crop384x352 | 384×352 | 36.54 | 45.03 | 25.2 | 23.88 | 17 | 1 | 6 |
-| crop384x320 | 384×320 | 35.7 | 50.81 | 25.6 | 24.17 | 19 | 1 | 9 |
-| crop416x352 | 416×352 | 42.32 | 57.5 | 21.85 | 20.77 | 19 | 1 | 10 |
-| wide384x320 | 384×320 | 37.97 | 52.0 | 24.02 | 23.03 | 19 | 1 | 4 |
+| Mô hình | mAP50 | mAP50–95 | F1 | Sai số đếm theo loại xe (MAPE) |
+|---|---:|---:|---:|---:|
+| Ban đầu | 0,5391 | 0,3640 | 0,7162 | 34,19% |
+| Lần tinh chỉnh thứ nhất | 0,5438 | 0,3779 | 0,7282 | 30,59% |
+| Lần tinh chỉnh thứ hai | 0,5264 | 0,3750 | 0,7225 | 29,08% |
 
-`hits/27` là số điểm xe gán đúng lớp có track trong làn; không phải AP hoặc điểm F1 vi phạm. Số clip là đầu ra của hệ thống.
+Lần tinh chỉnh thứ hai đã dùng ảnh xác thực để học. Vì vậy, kết quả của lần này chỉ được trình bày trên tập kiểm thử, không dùng để chọn mô hình.
 
-## Livestream và phát lại theo PTS
+## Đánh giá lại trên tập xác thực đã lọc
 
-| source | seconds | decoded FPS | processed FPS | coverage % | queue p95 ms | inference gaps | evidence drops | clips |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| recorded_hls_paced | 65.43 | 29.8 | 27.32 | 91.69 | 55.88 | 162 | 264 | 15 |
-| camera_hls | 123.48 | 30.53 | 29.49 | 96.6 | 135.12 | 124 | 1818 | 21 |
-| demo_paced_roi | 61.69 | 11.93 | 11.35 | 95.11 | 7.18 | 36 | 117 | 8 |
+Hai mô hình chạy bằng ONNX Runtime trên bộ xử lý trung tâm, với số thực dấu phẩy động 32 bit (FP32), đầu vào 640 × 640. Cùng tập gồm 1.053 ảnh và 3.027 khung bao. Ngưỡng tin cậy để tính F1 và MAPE là 0,25.
+
+| Mô hình | mAP50 | mAP50–95 | F1 | MAPE |
+|---|---:|---:|---:|---:|
+| Lần tinh chỉnh thứ nhất | 0,6393 | 0,4184 | 0,7591 | 5,11% |
+| Học thêm năm vòng từ mô hình đã chọn | 0,6408 | 0,4184 | 0,7591 | 5,55% |
+
+Học thêm năm vòng làm tăng mAP50 0,0015, nhưng sai số đếm cũng tăng 0,44 điểm phần trăm. Hai mô hình có mAP50–95 và F1 bằng nhau khi làm tròn đến bốn chữ số. Chưa đủ căn cứ để thay mô hình đã chọn.
+
+## Thử nghiệm vùng ảnh
+
+Đo lại bằng ONNX FP32, CPU Intel Core i7-12700 và bốn luồng xử lý. Mỗi cấu hình chạy ba lượt trên cùng video dài 736 khung hình. Các giá trị là trung vị ba lượt; tốc độ toàn quy trình bao gồm khởi động, kiểm tra làn và lưu video. Kích thước đầu vào ghi theo chiều cao × chiều rộng.
+
+| Vùng ảnh và phần mở rộng mỗi phía | Đầu vào | Suy luận (mili giây) | Phân vị 95 mỗi khung hình (mili giây) | Theo dõi (khung hình/giây) | Toàn quy trình (khung hình/giây) | Vị trí khớp / 27 | Đổi mã theo dõi | Đoạn video |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Toàn khung hình | 640 × 640 | 20,34 | 24,52 | 42,28 | 40,50 | 19 | 1 | 4 |
+| Hai làn, mở rộng 5% | 640 × 640 | 20,47 | 25,26 | 41,50 | 39,03 | 19 | 1 | 9 |
+| Hai làn, mở rộng 5% | 416 × 416 | 9,25 | 12,87 | 82,44 | 69,21 | 19 | 1 | 8 |
+| Hai làn, mở rộng 5% | 384 × 352 | 7,38 | 10,91 | 99,41 | 82,68 | 16 | 0 | 7 |
+| Hai làn, mở rộng 5% | 384 × 320 | 6,81 | 10,16 | 105,59 | 88,64 | 19 | 1 | 9 |
+| Hai làn, mở rộng 5% | 416 × 352 | 8,02 | 11,57 | 93,05 | 74,27 | 18 | 1 | 13 |
+| Hai làn, mở rộng 10% | 384 × 320 | 6,77 | 9,96 | 106,14 | 93,87 | 18 | 1 | 7 |
+
+Mở rộng 5% mỗi phía, đầu vào 384 × 320, đạt tốc độ toàn quy trình gấp 2,19 lần so với xử lý toàn khung hình. Hai cấu hình khớp cùng 19 vị trí nhưng không nhất thiết nhận ra cùng xe. Bộ đánh dấu chỉ có 27 vị trí dương, không có nhãn âm hoặc nhãn sự kiện toàn video. Không thể suy ra độ chính xác phát hiện vi phạm hoặc kết luận cấu hình nhanh nhất đáng tin cậy hơn. Với tệp video, ứng dụng vẫn mặc định xử lý toàn khung hình.
+
+## Video trực tiếp và phát lại
+
+| Nguồn video | Thời lượng (giây) | Giải mã (khung hình/giây) | Xử lý (khung hình/giây) | Tỷ lệ khung hình đã xử lý | Thời gian chờ phân vị 95 (mili giây) | Khung hình bị bỏ | Lượt lưu ảnh bị bỏ | Đoạn video |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bản ghi phát theo thời gian | 65,43 | 29,80 | 27,32 | 91,69% | 55,88 | 162 | 264 | 15 |
+| Camera trực tiếp | 123,48 | 30,53 | 29,49 | 96,60% | 135,12 | 124 | 1.818 | 21 |
+| Bản phát lại đã căn vùng hai làn | 61,69 | 11,93 | 11,35 | 95,11% | 7,18 | 36 | 117 | 8 |
+
+Camera trực tiếp được đo một lần trên GPU RTX 3060. Hàng đợi còn bốn khung hình khi kết thúc. Do bộ nhớ giới hạn, một số ảnh bằng chứng không được lưu và video đầu ra có thể thiếu khung hình. Số đoạn video là đầu ra của phần mềm, không phải số trường hợp vi phạm đã xác minh.
+
+## Giới hạn
+
+- Chưa có video gán nhãn toàn đoạn để đánh giá chính xác và độ bao phủ sự kiện đi sai làn.
+- Các vị trí dùng so sánh vùng ảnh được chọn thủ công trên một video; chưa đủ để đánh giá khả năng phát hiện xe trên mọi tình huống.
+- Tốc độ đo trên máy tính không đại diện cho Raspberry Pi 5. Chưa đo trực tiếp trên thiết bị này.
+- Thử nghiệm camera trực tiếp chỉ kéo dài khoảng 123 giây. Chưa kiểm tra thời gian chạy dài, nhiệt độ hoặc điện năng.

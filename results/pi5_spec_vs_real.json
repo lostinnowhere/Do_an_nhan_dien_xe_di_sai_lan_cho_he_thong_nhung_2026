@@ -1,0 +1,107 @@
+{
+  "pi5_spec": {
+    "source": "Raspberry Pi 5 product brief / documentation (raspberrypi.com), bản 16 GB là cấu hình cao nhất",
+    "cpu": "4× Cortex-A76 @ 2.4 GHz, 512 KB L2/core, 2 MB L3",
+    "ram": "LPDDR4X-4267",
+    "gpu": "VideoCore VII (không dùng cho YOLO CPU)",
+    "npu": "không có (AI HAT+ Hailo là phụ kiện)"
+  },
+  "spec_ceiling": {
+    "method": "Đỉnh lý thuyết = số nhân × xung × FLOP/chu kỳ; YOLO11n 6 lớp 640 cần ~6,5 GFLOP/ảnh.",
+    "fp32_gflops": 153.6,
+    "fp32_assumption": "4 nhân × 2,4 GHz × 16 FLOP/chu kỳ (2 FMA × 4 lane FP32) — ước tính thô",
+    "fp32_fps_ceiling": 23.6,
+    "int8_gops": 307.2,
+    "int8_assumption": "4 nhân × 2,4 GHz × 32 OPS/chu kỳ (SDOT, 1 ống vector) — ước tính thô, A76 có thể cao hơn",
+    "int8_fps_ceiling": 47.3,
+    "note": "Đây là trần lý thuyết, không phải benchmark; GEMM im2col, bộ nhớ và kernel thực tế thấp hơn nhiều."
+  },
+  "real_pi5_benchmarks": [
+    {
+      "source": "Khóa luận tham chiếu (UIT 2025, Pi 5 thật)",
+      "runtime": "OpenVINO PTQ, YOLO11n 4 lớp",
+      "precision": "FP32",
+      "imgsz": 640,
+      "fps": 3.79
+    },
+    {
+      "source": "Khóa luận tham chiếu (UIT 2025, Pi 5 thật)",
+      "runtime": "OpenVINO PTQ, YOLO11n 4 lớp",
+      "precision": "INT8",
+      "imgsz": 640,
+      "fps": 8.68
+    },
+    {
+      "source": "Khóa luận tham chiếu (UIT 2025, Pi 5 thật)",
+      "runtime": "OpenVINO PTQ, YOLO11n 4 lớp",
+      "precision": "INT8",
+      "imgsz": 416,
+      "fps": 14.6
+    },
+    {
+      "source": "visionanalysis.org (2026), ONNX Runtime FP32",
+      "runtime": "ONNX Runtime FP32, YOLO11-N COCO",
+      "precision": "FP32",
+      "imgsz": 640,
+      "fps": 6.2,
+      "latency_ms": 162.2
+    },
+    {
+      "source": "kadirmertabatay rpi-yolo-benchmark (2026)",
+      "runtime": "ONNX Runtime, 1 thread",
+      "precision": "FP32",
+      "imgsz": 640,
+      "fps": 4.79
+    },
+    {
+      "source": "Locus Vision / Kongesque (2026)",
+      "runtime": "ONNX Runtime INT8 QDQ, YOLO11n",
+      "precision": "INT8",
+      "imgsz": 640,
+      "fps": 14.0,
+      "latency_ms": 69.0
+    }
+  ],
+  "qemu_simulation": {
+    "pi5_profile": {
+      "config": "4 vCPU / 4 GB / --threads 4 — khớp đúng spec Pi 5 4 GB, Cortex-A76, TCG MTTCG, tb-size 1024",
+      "fp32_640_fps": 0.2121,
+      "int8_640_fps": 0.5042,
+      "int8_416_fps": 1.0269
+    },
+    "perf_profile": {
+      "config": "8 vCPU / 8 GB / --threads 8 — tăng compute để giả lập nhanh hơn, không phải spec Pi 5",
+      "fp32_640_fps": 0.2746,
+      "int8_640_fps": 0.6456,
+      "int8_416_fps": 1.133
+    }
+  },
+  "comparison": {
+    "spec_exact_4vcpu": {
+      "fp32_640": "5,6% tốc độ thật (17,9× chậm) so với 3,79 FPS",
+      "int8_640": "5,8% tốc độ thật (17,2× chậm) so với 8,68 FPS",
+      "int8_416": "7,0% tốc độ thật (14,2× chậm) so với 14,6 FPS"
+    },
+    "perf_8vcpu": {
+      "fp32_640": "7,2% tốc độ thật (13,8× chậm)",
+      "int8_640": "7,4% tốc độ thật (13,4× chậm)",
+      "int8_416": "7,8% tốc độ thật (12,9× chậm)"
+    },
+    "qemu_vs_real_fp32_640": {
+      "ratio_vs_thesis": "17,9× chậm (5,6% tốc độ thật)",
+      "ratio_vs_visionanalysis": "29,2× chậm (3,4%)"
+    },
+    "qemu_vs_real_int8_640": {
+      "ratio_vs_thesis": "17,2× chậm (5,8%)",
+      "ratio_vs_locus": "27,8× chậm (3,6%)"
+    },
+    "qemu_vs_real_int8_416": {
+      "ratio_vs_thesis": "14,2× chậm (7,0%)"
+    },
+    "real_efficiency_vs_spec": {
+      "fp32_640": "16–26% trần lý thuyết (3,79–6,2 / 23,6 FPS)",
+      "int8_640": "18–30% trần lý thuyết (8,68–14,0 / 47,3 FPS)"
+    },
+    "conclusion": "QEMU chạy ~5–8% tốc độ Pi 5 thật (13–18× chậm); 8 vCPU/8 thread nhanh hơn 4 vCPU ~1,28×. Hệ số hiệu chuẩn 17,6× (4 vCPU) hoặc 13,6× (8 vCPU) chỉ dùng cho ước tính; QEMU chỉ đủ chứng minh chức năng trên ARM64."
+  }
+}

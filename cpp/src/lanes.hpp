@@ -10,7 +10,7 @@
 // Loại làn suy ra từ tên: lane_1 = xe máy/xe đạp, lane_2 = ô tô.
 enum class LaneKind { Motorbike, Car, Unknown };
 
-// Làn đã chuyển sẵn sang Point2f để không cấp phát lại cho mỗi detection.
+// Làn đã chuyển sẵn sang Point2f để không cấp phát lại cho mỗi lượt phát hiện.
 struct PreparedLane {
   std::string name;
   std::vector<cv::Point2f> points;
@@ -30,7 +30,7 @@ bool is_wrong_lane(const std::string& class_name, const std::string& lane_name,
 // Trả về tên làn chứa điểm (x, y) hoặc "unknown".
 std::string get_lane_name(float x, float y, const std::vector<PreparedLane>& lanes);
 
-// Một dòng detection đã gán làn, dùng cho rule + xuất CSV/clip.
+// Một dòng phát hiện đã gán làn, dùng cho quy tắc và xuất CSV/đoạn video.
 struct DetRow {
   int frame = 0;
   int track_id = -1;

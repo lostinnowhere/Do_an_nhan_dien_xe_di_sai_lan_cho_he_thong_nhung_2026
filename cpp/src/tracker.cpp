@@ -329,7 +329,7 @@ ByteTracker::ByteTracker(int max_lost, float high_thresh, float low_thresh,
 
 std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detections,
                                           int frame_id) {
-  // 1) Tách detection theo điểm tin cậy.
+  // 1) Tách kết quả phát hiện theo điểm tin cậy.
   std::vector<Detection> high;
   std::vector<Detection> low;
   for (const auto& det : detections) {
@@ -340,7 +340,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     }
   }
 
-  // 2) Dự đoán Kalman cho track đang theo dõi / mất dấu.
+  // 2) Dự đoán Kalman cho mã theo dõi đang hoạt động hoặc bị mất dấu.
   for (auto& track : tracks_) {
     if (track.state == TrackState::Tracked || track.state == TrackState::Lost) {
       kf_predict(track.kf);
@@ -350,7 +350,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     }
   }
 
-  // 3) Ghép tầng 1: track tracked+lost với detection mức cao.
+  // 3) Ghép tầng 1: mã đang theo dõi hoặc bị mất dấu với kết quả phát hiện mức cao.
   std::vector<int> pool;
   for (int i = 0; i < static_cast<int>(tracks_.size()); ++i) {
     if (tracks_[i].state == TrackState::Tracked || tracks_[i].state == TrackState::Lost) {
@@ -372,7 +372,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     high_used[c] = 1;
   }
 
-  // 4) Ghép tầng 2: track còn lại với detection mức thấp (chỉ IoU).
+  // 4) Ghép tầng 2: mã còn lại với kết quả phát hiện mức thấp (chỉ theo IoU).
   std::vector<int> pool2;
   for (size_t r = 0; r < pool.size(); ++r) {
     if (!pool_used[r]) pool2.push_back(pool[r]);
@@ -397,7 +397,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     if (track.state == TrackState::Tracked) track.state = TrackState::Lost;
   }
 
-  // 5) Ghép tầng 3: track chưa xác nhận với detection mức cao còn lại.
+  // 5) Ghép tầng 3: mã chưa xác nhận với kết quả phát hiện mức cao còn lại.
   std::vector<int> unconfirmed;
   for (int i = 0; i < static_cast<int>(tracks_.size()); ++i) {
     if (tracks_[i].state == TrackState::New) unconfirmed.push_back(i);
@@ -423,8 +423,8 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     if (!unconfirmed_used[r]) tracks_[unconfirmed[r]].state = TrackState::Removed;
   }
 
-  // 6) Tạo track mới cho detection mức cao chưa ghép.
-  // Track mới chưa được báo cáo: phải khớp ở frame kế tiếp mới kích hoạt (giống ByteTrack).
+  // 6) Tạo mã theo dõi mới cho kết quả phát hiện mức cao chưa ghép.
+  // Mã mới chưa được báo cáo: phải khớp ở khung hình kế tiếp mới kích hoạt (giống ByteTrack).
   for (size_t c = 0; c < high.size(); ++c) {
     if (high_used[c]) continue;
     ByteTrackItem track;
@@ -436,7 +436,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     tracks_.push_back(std::move(track));
   }
 
-  // 6b) Loại track trùng: cùng lớp, chồng lấn cao -> giữ track bắt đầu sớm hơn.
+  // 6b) Loại mã theo dõi trùng: cùng lớp, chồng lấn nhiều -> giữ mã bắt đầu sớm hơn.
   for (size_t i = 0; i < tracks_.size(); ++i) {
     if (tracks_[i].state != TrackState::Tracked || !tracks_[i].is_activated) continue;
     for (size_t j = i + 1; j < tracks_.size(); ++j) {
@@ -449,7 +449,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
     }
   }
 
-  // 7) Xóa track đã mất quá lâu / bị loại.
+  // 7) Xóa mã theo dõi đã mất quá lâu hoặc bị loại.
   tracks_.erase(
       std::remove_if(tracks_.begin(), tracks_.end(),
                      [&](const ByteTrackItem& track) {
@@ -459,7 +459,7 @@ std::vector<TrackRow> ByteTracker::update(const std::vector<Detection>& detectio
                      }),
       tracks_.end());
 
-  // 8) Trả về các track đang hoạt động.
+  // 8) Trả về các mã theo dõi đang hoạt động.
   std::vector<TrackRow> rows;
   for (const auto& track : tracks_) {
     if (track.state != TrackState::Tracked || !track.is_activated) continue;

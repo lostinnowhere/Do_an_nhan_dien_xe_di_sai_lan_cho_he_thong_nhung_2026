@@ -1,1 +1,1 @@
-"""Web demo cho phát hiện xe đi sai làn."""
+"""Giao diện web thử nghiệm phát hiện xe đi sai làn."""

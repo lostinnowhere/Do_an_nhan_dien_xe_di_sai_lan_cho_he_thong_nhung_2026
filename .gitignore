@@ -1,12 +1,12 @@
-# Python virtual environment
+# Môi trường ảo Python
 .venv/
 venv/
 
-# Data folder
+# Thư mục dữ liệu
 data/
 ua_detrac_yolo/
 
-# Python cache
+# Bộ nhớ đệm Python
 __pycache__/
 *.pyc
 *.pyo
@@ -21,12 +21,15 @@ __pycache__/
 # VS Code
 .vscode/
 
-# Environment variables
+# Biến môi trường
 .env
 
-# Logs
+# Nhật ký
 *.log
 
-# models
+# Mô hình
 yolo11n_openvino_model/
 runs/
+.pytest_cache/
+Van Anh Le_De cuong nghien cuu_v2.docx
+*.docx

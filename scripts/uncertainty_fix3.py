@@ -1,4 +1,4 @@
-"""Paired image bootstrap for operational F1/MAPE; Wilson CI for manual ROI probes."""
+"""Lấy mẫu lại theo ảnh có ghép cặp (bootstrap) cho F1/MAPE vận hành; khoảng tin cậy Wilson cho mẫu ROI thủ công."""
 
 import json
 from pathlib import Path
@@ -25,7 +25,7 @@ def bootstrap(data, weights):
     values = np.empty((len(weights), 4), dtype=np.float64)
     for start in range(0, len(weights), 256):
         stop = min(start + 256, len(weights))
-        # Image multiplicities avoid materializing [draw, image, class, count].
+        # Số lần lặp lại của từng ảnh tránh phải tạo mảng [lần_rút, ảnh, lớp, số_đếm] đầy đủ.
         by_class = np.einsum("bi,icq->bcq", weights[start:stop], data, optimize=True)
         tp, fp, fn = (by_class[..., i].sum(axis=1) for i in range(3))
         p = tp / np.maximum(1, tp + fp)

@@ -59,7 +59,7 @@ def test_load_sample_sources_missing_file(tmp_path):
 
 
 def test_shipped_sample_sources_include_new_live_urls():
-    sources = load_sample_sources(ROOT / "results" / "sample_sources.json")
+    sources = load_sample_sources(ROOT / "samples/sample_sources.json")
     urls = {item["url"] for item in sources}
     assert "https://www.youtube.com/live/b7x5UeQbmHI" in urls
     assert "https://youtu.be/YBwqTx-RysU" in urls
@@ -84,9 +84,9 @@ def settings(tmp_path):
     return Settings(
         root=ROOT,
         runs_dir=tmp_path / "runs",
-        weights=ROOT / "yolo11n.pt",
-        sample_video=ROOT / "20221003-115037.mp4",
-        default_lanes=ROOT / "results" / "lanes.json",
+        weights=ROOT / "models/yolo11n.pt",
+        sample_video=ROOT / "samples/20221003-115037.mp4",
+        default_lanes=ROOT / "samples/lanes.json",
         sources_file=sources,
     )
 
