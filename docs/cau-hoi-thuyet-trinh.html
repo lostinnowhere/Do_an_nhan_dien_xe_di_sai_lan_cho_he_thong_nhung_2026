@@ -365,8 +365,11 @@
       <p>Đầu vào giảm từ 409.600 xuống 122.880 điểm ảnh, tức giảm 70%. Đây là số điểm ảnh mô hình xử lý, không phải mức giảm dung lượng video hay thời gian toàn quy trình.</p>
     </details>
     <details>
-      <summary>Video rộng 640, cao 360. Vì sao lại có 640 × 640 và 384 × 320?</summary>
-      <p>640 × 360 là kích thước ảnh gốc ghi theo rộng × cao. Bảng đo ghi kích thước <strong>đầu vào mô hình theo cao × rộng</strong>. Với ROI mở rộng 5%, vùng cắt thực tế rộng 303, cao 331 điểm ảnh. Ảnh được co giãn giữ tỷ lệ và thêm viền để vừa đầu vào cao 384, rộng 320.</p>
+      <summary>ROI không vuông thì YOLO chạy thế nào? Vì sao có đầu vào 640 × 640 và 384 × 320?</summary>
+      <p><strong>YOLO11n có thể xử lý ảnh chữ nhật.</strong> Mạng dự đoán khung bao trên các bản đồ đặc trưng có chiều cao và chiều rộng khác nhau. Trong đồ án, mỗi chiều đầu vào được chọn là bội số dương của 32 để phù hợp với mức giảm kích thước lớn nhất của mạng. Cả 640 × 640 và 384 × 320 đều đáp ứng điều kiện này.</p>
+      <p><strong>ROI là vùng cắt từ ảnh gốc.</strong> Video mẫu rộng 640, cao 360. Sau khi mở rộng ROI 5%, vùng cắt rộng 303, cao 331 điểm ảnh. Kích thước này chưa cần chia hết cho 32. Bảng đo ghi <strong>đầu vào mô hình theo cao × rộng</strong>, nên 384 × 320 nghĩa là cao 384, rộng 320.</p>
+      <p><strong>Letterbox</strong> giữ tỷ lệ khi đổi kích thước rồi thêm viền để xe không bị kéo méo. Chọn hệ số nhỏ hơn để cả hai chiều đều vừa khung: <code>min(320 / 303, 384 / 331) ≈ 1,056</code>. Sau khi làm tròn, ảnh rộng 320, cao 350. Thêm 17 hàng viền phía trên và 17 hàng phía dưới là đủ 384 hàng.</p>
+      <p><strong>Không phải tệp mô hình nào cũng tự đổi được kích thước đầu vào.</strong> Bản PyTorch cho phép cấu hình đầu vào chữ nhật phù hợp. Với ONNX có kích thước cố định, phải xuất và chạy đúng tensor đã khai báo, chẳng hạn <code>[1, 3, 384, 320]</code>. Không thể đưa trực tiếp tensor này vào tệp ONNX chỉ nhận <code>[1, 3, 640, 640]</code>. Sau suy luận, chương trình loại ảnh hưởng của viền và hệ số co giãn, rồi cộng độ lệch ROI để đưa tọa độ xe về ảnh gốc trước khi xét làn.</p>
     </details>
     <details>
       <summary>88,64 FPS đo ở đâu, có gồm lưu video không?</summary>
@@ -427,11 +430,12 @@
     <details>
       <summary>Bộ đệm 4 giây có bảo đảm không mất khung hình không?</summary>
       <p>Với YouTube và HLS, PyAV nạp trước khoảng bốn giây video nén để vượt qua gián đoạn ngắn. Hàng đợi riêng giữ tối đa bốn ảnh đã giải mã. Nếu phần dự trữ cạn thì phải chờ. Bộ đệm làm tăng độ trễ và không thể khôi phục hình đã mất từ nguồn.</p>
-      <p>Để xuất clip, máy chủ còn giữ các ảnh đã phân tích trong RAM, mặc định tối đa 60 giây và 12 GiB dữ liệu ảnh mỗi phiên. Nhiều xe cùng xuất hiện sẽ dùng chung ảnh gốc. Khi lượt đã xác nhận kết thúc, chương trình lấy các ảnh tương ứng để ghi MP4. Nếu lượt kéo dài vượt khả năng lưu của bộ đệm, clip có thể thiếu phần đầu.</p>
+      <p><strong>Bộ đệm xuất clip</strong> giữ ảnh đã phân tích trong RAM. Mặc định, mỗi xe giữ tối đa 60 giây ảnh tính từ lần quan sát gần nhất. Khoảng chờ mất dấu 0,5 giây không làm ngắn đoạn này. Nhiều xe dùng chung ảnh gốc, với giới hạn 12 GiB dữ liệu ảnh cho cả phiên, kể cả ảnh đang chờ ghi MP4.</p>
+      <p>Nếu một lượt kéo dài quá 60 giây, clip có thể thiếu phần đầu. Nếu các lượt đang theo dõi hoặc đang xuất đã dùng hết bộ nhớ ảnh, khung mới cũng có thể bị bỏ qua khi lưu. Vì vậy, bảng CSV chi tiết có thể ghi đủ số lần quan sát dù clip thiếu hình.</p>
     </details>
     <details>
       <summary>Nhóm đã chứng minh chạy thời gian thực liên tục chưa?</summary>
-      <p>Trong một lượt camera 123,48 giây trên RTX 3060, hệ thống xử lý 3.642/3.770 khung đã giải mã, trung bình 29,49 FPS. Có 124 khung bị bỏ và 4 khung còn trong hàng đợi. Chưa đo độ trễ từ camera đến màn hình hay độ ổn định nhiều giờ. Tốc độ xử lý tệp và tốc độ nguồn trực tiếp là hai phép đo riêng.</p>
+      <p>Trong một lượt camera 123,48 giây trên RTX 3060, hệ thống xử lý 3.642/3.770 khung đã giải mã, trung bình 29,49 FPS. Có 124 khung bị bỏ trước khi phân tích và 4 khung còn trong hàng đợi. Đây là kết quả đo trước khi cập nhật bộ đệm xuất clip. Nhóm chưa đo độ trễ từ camera đến màn hình hay độ ổn định nhiều giờ.</p>
     </details>
     <details>
       <summary>Vì sao có cả Python và C++? ONNX FP32 là gì?</summary>
