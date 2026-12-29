@@ -101,7 +101,9 @@ Khi mạng gián đoạn, máy chủ tiếp tục xử lý phần video đã nh�
 
 **Bộ đệm RAM để xuất clip** giữ tối đa **60 giây** khung hình đã xử lý, dùng chung cho mọi xe trong phiên. Khi một lượt đã xác nhận kết thúc, máy chủ xuất các khung hình của lượt đó thành MP4 ở luồng nền. Ảnh đang chờ xuất vẫn tính vào giới hạn **12 GiB** dữ liệu ảnh. RAM được cấp dần theo lượng ảnh thực tế. Ở 30 FPS, một phút ảnh màu 720p cần khoảng 4,63 GiB, còn 1080p cần khoảng 10,43 GiB. Mô hình, bộ giải mã và bộ mã hóa cần thêm RAM.
 
-Có thể đặt `WEB_EVIDENCE_CACHE_SEC` (mặc định `60`) và `WEB_EVIDENCE_CACHE_MIB` (mặc định `12288`) khi chạy trực tiếp hoặc qua Docker Compose. Hãy giảm giới hạn nếu máy hoặc container ít RAM. Khi hết chỗ hoặc quá thời lượng, khung cũ có thể bị loại trước khi lượt kết thúc. Trong `meta.json`, `dropped_evidence_total` đếm số khung thiếu cộng dồn theo từng lượt đã xác nhận; `dropped_inference_total` đếm khung bị bỏ trước khi phân tích.
+Có thể đặt `WEB_EVIDENCE_CACHE_SEC` (mặc định `60`) và `WEB_EVIDENCE_CACHE_MIB` (mặc định `12288`) khi chạy trực tiếp hoặc qua Docker Compose. Hãy giảm giới hạn nếu máy hoặc container ít RAM. Thời lượng giữ ảnh của từng xe tính từ lần quan sát gần nhất, không tính khoảng chờ mất dấu. Khi quá thời lượng, lượt có thể thiếu ảnh đầu. Nếu toàn bộ bộ nhớ ảnh đang được các xe hoặc tác vụ xuất clip sử dụng, ảnh mới có thể không lưu được. Trong `meta.json`, `dropped_evidence_total` đếm số khung thiếu cộng dồn theo từng lượt đã xác nhận; `dropped_inference_total` đếm khung bị bỏ trước khi phân tích.
+
+Quá trình phân tích tiếp tục trong khi bộ mã hóa xuất clip. Khi dừng phiên, máy chủ chờ xuất xong các clip còn lại. Dữ liệu quan sát trước khi xác nhận được giữ riêng để ghi đủ bảng CSV chi tiết. Nếu dữ liệu chờ của một xe vượt 256 KiB, chương trình chuyển các dòng đó sang tệp tạm và đóng tệp khi xác nhận hoặc kết thúc lượt.
 
 <a id="api"></a>
 ## Máy chủ và kết quả đầu ra

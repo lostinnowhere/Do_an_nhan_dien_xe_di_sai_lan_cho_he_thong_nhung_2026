@@ -1,3 +1,4 @@
+import csv
 import json
 import threading
 import time
@@ -205,7 +206,6 @@ def test_shared_live_frames_export_for_all_vehicles(tmp_path, monkeypatch, secon
         ], {}
 
     track.info = {}
-    monkeypatch.setattr("webapp.live.MAX_PENDING_CLIPS", 2)
     monkeypatch.setattr(LiveCapture, "_read", read)
     monkeypatch.setattr("webapp.live.Tracker", lambda *_: track)
     meta = run_live(tmp_path, "unused", LANES, weights=None, device="cpu", conf=.2,
@@ -221,6 +221,102 @@ def test_shared_live_frames_export_for_all_vehicles(tmp_path, monkeypatch, secon
         with av.open(str(tmp_path / "clips" / event["clip"])) as video:
             assert sum(1 for _ in video.decode(video=0)) == saved
     assert all(np.all(image == seq) for seq, image in enumerate(images))
+
+
+def _car(seq, key=1, y=60, x=50):
+    return dict(frame=seq, track_id=key, class_name="car", bottom_x=x, bottom_y=y)
+
+
+def test_shared_frames_survive_history_eviction_during_export():
+    cache = FrameCache(max_bytes=34 * 100 * 100 * 3)
+    clips = {}
+
+    def finish(event, samples):
+        frames = [row["frame"] for row, _ in samples]
+        clips[event["track_id"]] = frames
+        cache.refs.update(frames)  # Bộ mã hóa vẫn đang giữ ảnh.
+
+    rules = LiveRules(LANES, 10, lambda e: None, finish, lambda e, r: None, cache=cache)
+    for i in range(35):
+        image = np.full((100, 100, 3), i, dtype=np.uint8)
+        rules.update(Packet(i, 0, i / 30, 0, image), [
+            _car(i, 1, 90 - i, 50 if i < 33 else 30), _car(i, 2, 90 - i),
+        ])
+        assert cache.nbytes <= cache.max_bytes
+    rules.close()
+    assert clips[1] == list(range(33))
+    assert set(clips[1]).issubset(clips[2])
+    assert len(clips[2]) == 34 and rules.dropped == 1
+    for frames in clips.values():
+        for seq in frames:
+            cache.release(seq)
+    assert not cache.refs and not cache.images and cache.nbytes == 0
+
+
+def test_gap_wait_does_not_shorten_live_clip():
+    clips = []
+    cache = FrameCache(seconds=1)
+    rules = LiveRules(LANES, 10, lambda e: None, lambda e, s: clips.append(s),
+                      lambda e, r: None, cache=cache)
+    for i in range(16):
+        rows = [_car(i, y=90 - 4 * i)] if i < 10 else []
+        rules.update(Packet(i, 0, i / 10, 0, np.zeros((10, 10, 3), np.uint8)), rows)
+    assert [row["frame"] for row, _ in clips[0]] == list(range(10))
+    assert not rules.dropped
+    rules.close()
+    assert cache.nbytes == 0
+
+
+def _run_mock_live(tmp_path, monkeypatch, track, encode, count, fps):
+    def packets(self, check_stop):
+        for seq in range(count):
+            yield Packet(seq, 0, seq / fps, time.perf_counter(), np.zeros((10, 10, 3), np.uint8))
+
+    track.info = {}
+    monkeypatch.setattr(LiveCapture, "_read", lambda self: None)
+    monkeypatch.setattr(LiveCapture, "packets", packets)
+    monkeypatch.setattr("webapp.live.Tracker", lambda *_: track)
+    monkeypatch.setattr("webapp.live.encode_clip", encode)
+    return run_live(tmp_path, "unused", LANES, weights=None, device="cpu", conf=.2,
+                    imgsz=640, roi_padding=None, min_frames=10, max_frames=0,
+                    check_stop=lambda: None)
+
+
+@pytest.mark.parametrize("count", [602, 3200])
+def test_late_confirmation_writes_complete_detail_csv(tmp_path, monkeypatch, count):
+    def track(image, seq, epoch, pts):
+        return [_car(seq, y=90 if seq < count - 3 else 60), _car(seq, 2)], {}
+
+    def encode(root, lanes, event, samples):
+        return dict(encoded=len(samples), encode_ms=1, bytes=1, evidence="ready")
+
+    meta = _run_mock_live(tmp_path, monkeypatch, track, encode, count, 30)
+    with (tmp_path / "traffic_violations_detail.csv").open() as f:
+        detail = list(csv.DictReader(f))
+    assert [int(row["frame"]) for row in detail] == list(range(count))
+    assert {row["track_id"] for row in detail} == {"1"}
+    assert meta["metrics"]["encoded_total"] == min(count, 60 * 30)
+    assert meta["metrics"]["dropped_evidence_total"] == max(0, count - 60 * 30)
+    assert meta["metrics"]["evidence_cache_bytes"] == 0
+
+
+def test_slow_encoder_does_not_stall_tracking(tmp_path, monkeypatch):
+    tracked_next = threading.Event()
+
+    def track(image, seq, epoch, pts):
+        if seq == 4:
+            tracked_next.set()
+        return [_car(seq, key, 90 - 15 * seq, 50 if seq < 3 else 30) for key in range(35)], {}
+
+    def encode(root, lanes, event, samples):
+        if event["event"] == 1:
+            assert tracked_next.wait(2)
+        return dict(encoded=len(samples), encode_ms=1, bytes=1, evidence="ready")
+
+    meta = _run_mock_live(tmp_path, monkeypatch, track, encode, 5, 5)
+    assert meta["metrics"]["clips"] == 35
+    assert meta["metrics"]["encoded_total"] == 105
+    assert meta["metrics"]["evidence_cache_bytes"] == 0
 
 
 def test_capture_bounds_overflow_and_discards_old_epoch(monkeypatch):

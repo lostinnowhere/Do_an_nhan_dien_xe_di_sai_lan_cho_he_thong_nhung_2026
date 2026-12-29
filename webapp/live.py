@@ -1,11 +1,13 @@
 """Xác nhận theo thời gian quan sát; chỉ mã hóa đoạn video cho lượt vi phạm đã xác nhận."""
 
 import csv
+import json
 import time
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
+from tempfile import SpooledTemporaryFile
 
 import cv2
 import numpy as np
@@ -27,11 +29,9 @@ from .pipeline import (
 )
 from .sources import select_live_format
 
-MAX_PENDING_CLIPS = 32
-
 
 class FrameCache:
-    """Giữ một ảnh gốc mỗi khung; ảnh đang xuất vẫn tính vào giới hạn RAM."""
+    """Lịch sử, các xe đang theo dõi và bộ mã hóa dùng chung một ảnh mỗi khung."""
 
     def __init__(self, seconds=Settings.evidence_cache_sec, max_bytes=Settings.evidence_cache_mib << 20):
         self.seconds = seconds
@@ -122,13 +122,17 @@ class LiveRules:
 
     def _finish(self, key):
         state = self.active.pop(key)
-        if state["event"]:
-            samples = [(row, self.cache.images[row["frame"]]) for row in state["samples"]
-                       if row["frame"] in self.cache.images]
-            missing = state["count"] - len(samples)
-            self.dropped += missing
-            state["event"]["incomplete"] = bool(missing)
-            self.on_finish(state["event"], samples)
+        try:
+            if state["event"]:
+                samples = [(row, self.cache.images[row["frame"]]) for _, row in state["samples"]]
+                missing = state["count"] - len(samples)
+                self.dropped += missing
+                state["event"]["incomplete"] = bool(missing)
+                self.on_finish(state["event"], samples)
+        finally:
+            state["pending"].close()
+            for _, row in state["samples"]:
+                self.cache.release(row["frame"])
 
     def close(self):
         for key in list(self.active):
@@ -143,7 +147,7 @@ class LiveRules:
         for key, state in list(self.active.items()):
             if not 0 < now - state["last"] <= .5:
                 self._finish(key)
-        cached = self.cache.add(packet)
+        observations = []
         for row in rows:
             lane = lane_for_point(row["bottom_x"], row["bottom_y"], self.prepared)
             row["lane_name"] = lane
@@ -153,35 +157,48 @@ class LiveRules:
                 self._finish(key)
             if not label:
                 continue
-            state = self.active.setdefault(key, {
-                "label": label, "start": now, "first": row["frame"], "y": row["bottom_y"],
-                "count": 0, "samples": deque(), "event": None,
-                "pending": deque(maxlen=512),
-            })
+            if key not in self.active:
+                self.active[key] = {
+                    "label": label, "start": now, "first": row["frame"], "y": row["bottom_y"],
+                    "count": 0, "samples": deque(), "event": None,
+                    # Xe đứng lâu: chuyển các dòng chờ xác nhận sang tệp tạm thay vì bỏ dòng.
+                    "pending": SpooledTemporaryFile(max_size=256 << 10, mode="w+t", encoding="utf-8"),
+                }
+            state = self.active[key]
+            # Chỉ trượt cửa sổ khi thấy lại xe, không tính thời gian chờ mất dấu.
+            samples = state["samples"]
+            while samples and now - samples[0][0] >= self.cache.seconds - 1e-9:
+                self.cache.release(samples.popleft()[1]["frame"])
+            observations.append((row, state))
+
+        cached = self.cache.add(packet)
+        for row, state in observations:
             state["last"] = now
             state["count"] += 1
             samples = state["samples"]
-            while samples and (not self.cache.history or samples[0]["frame"] < self.cache.history[0][1]):
-                samples.popleft()
             if cached:
-                samples.append(row)
+                self.cache.refs[packet.seq] += 1
+                samples.append((now, row))
             if state["event"] is None:
-                state["pending"].append(row)
+                pending = state["pending"]
+                pending.write(json.dumps(row, ensure_ascii=False) + "\n")
                 if (state["count"] < 3 or now - state["start"] + 1e-9 < self.duration
                         or state["y"] - row["bottom_y"] <= MIN_DIRECTION_DELTA_Y):
                     continue
                 self.confirmed += 1
+                key = row["track_id"]
                 state["event"] = {
                     "id": f"{packet.epoch}:{key}:{self.confirmed}", "event": self.confirmed,
-                    "track_id": key, "class_name": row["class_name"], "label": label,
-                    "lane": lane,
+                    "track_id": key, "class_name": row["class_name"], "label": state["label"],
+                    "lane": row["lane_name"],
                     "violation_type": "wrong_lane", "first_frame": state["first"],
                     "first_pts": state["start"], "evidence": "pending",
                 }
                 self.on_confirm(state["event"])
-                for pending in state["pending"]:
-                    self.on_row(state["event"], pending)
-                state["pending"].clear()
+                pending.seek(0)
+                for line in pending:
+                    self.on_row(state["event"], json.loads(line))
+                pending.close()
             else:
                 self.on_row(state["event"], row)
             state["event"].update(last_frame=row["frame"], frames=state["count"], last_pts=now,
@@ -252,18 +269,17 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                 failures += 1
                 summary_writer.writerow(event)
                 return
-            if len(tasks) >= MAX_PENDING_CLIPS:
-                collect()
+            # Khung chờ xuất vẫn tính vào ngân sách RAM, kể cả khi nhiều xe kết thúc cùng lúc.
             frames = [row["frame"] for row, _ in samples]
             cache.refs.update(frames)
             tasks.append((event, frames, pool.submit(encode_clip, root, lanes, dict(event), samples)))
 
         def collect(wait=False):
             nonlocal saved, encoded, disk, failures, dropped
-            # Một luồng mã hóa theo thứ tự. Khi đầy, chỉ chờ đến khi có chỗ trống.
+            # Chỉ chờ bộ mã hóa khi kết thúc phiên, tránh chặn luồng phân tích.
             while tasks:
                 event, frames, future = tasks[0]
-                if not wait and len(tasks) < MAX_PENDING_CLIPS and not future.done():
+                if not wait and not future.done():
                     break
                 tasks.popleft()
                 try:
