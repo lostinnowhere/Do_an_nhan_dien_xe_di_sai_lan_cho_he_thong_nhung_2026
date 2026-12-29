@@ -164,6 +164,72 @@ def test_youtube_player_stays_interactive_behind_lane_canvas(client):
         browser.close()
 
 
+@pytest.mark.parametrize("recording, badge", [
+    ("https://www.youtube.com/watch?v=FEWR7aFXfp4", "BẢN GHI"),
+    (None, "NGOẠI TUYẾN"),
+])
+def test_offline_youtube_source_can_be_selected_and_processed(client, recording, badge):
+    playwright = pytest.importorskip("playwright.sync_api")
+    source = {
+        "label": "Camera giám sát đường phố Nha Trang",
+        "url": "https://youtu.be/FEWR7aFXfp4",
+    }
+    job = {
+        "id": "offlinejob01",
+        "source": "camera",
+        "status": "done",
+        "video": {"is_live": False, "width": 640, "height": 360},
+        "metrics": {"frames_processed": 12, "tracks": 0, "violation_events": 0},
+        "summary": [],
+        "events": [],
+    }
+
+    def serve(route):
+        url = urlsplit(route.request.url)
+        if url.hostname == "www.youtube.com":
+            return route.fulfill(content_type="text/html", body="<html></html>")
+        if url.path == "/api/config":
+            config = client.get(url.path).json()
+            config["reference_lanes"] = [{"name": "lane_2", "allowed_classes": ["bus"]}]
+            return route.fulfill(json=config)
+        if url.path == "/api/sources":
+            return route.fulfill(json={"sources": [source]})
+        if url.path == "/api/live-status":
+            return route.fulfill(json={
+                "live": False,
+                "available_recording_url": recording,
+            })
+        if url.path == "/api/jobs" and route.request.method == "POST":
+            return route.fulfill(json=job)
+        if url.path == "/api/jobs/offlinejob01":
+            return route.fulfill(json=job)
+        response = client.get(url.path)
+        route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
+
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=pw.chromium.executable_path)
+        page = browser.new_page(viewport={"width": 390, "height": 1200}, reduced_motion="reduce")
+        page.route("**/*", serve)
+        page.goto("https://testserver/")
+        card = page.locator(".source-card").first
+        radio = card.locator('input[name="live-source"]')
+        playwright.expect(radio).to_be_enabled()
+        playwright.expect(card.locator(".live-badge")).to_have_text(badge)
+        radio.check()
+        playwright.expect(page.locator("#confirm-lanes")).to_be_enabled()
+        page.locator("#max-frames").evaluate("el => { el.value = '25'; }")
+        with page.expect_request(
+            lambda req: urlsplit(req.url).path == "/api/jobs" and req.method == "POST"
+        ) as request_info:
+            page.locator("#confirm-lanes").click()
+        body = request_info.value.post_data or ""
+        assert "https://youtu.be/FEWR7aFXfp4" in body
+        assert '"allowed_classes":["bus"]' in body
+        assert 'name="max_frames"' in body
+        assert "\r\n\r\n25" in body or "\n\n25" in body
+        browser.close()
+
+
 def test_security_headers_and_native_progress(client):
     index = client.get("/")
     csp = index.headers.get("content-security-policy", "")
@@ -176,6 +242,7 @@ def test_security_headers_and_native_progress(client):
     assert 'id="progress-fill"' not in index.text
 
     static = client.get("/static/app.js")
+    assert index.headers["cache-control"] == static.headers["cache-control"] == "no-cache"
     assert "frame-src 'none'" in static.headers["content-security-policy"]
 
 

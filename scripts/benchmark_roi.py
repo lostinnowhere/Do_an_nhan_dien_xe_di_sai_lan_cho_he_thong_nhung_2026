@@ -46,6 +46,7 @@ def run(name, destination, limit):
     tracker = Tracker(weights(hw), "cpu", .25, hw, lanes, margin)
     cap = cv2.VideoCapture(str(VIDEO))
     count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     fps = cap.get(cv2.CAP_PROP_FPS)
     rows, stages = [], []
     try:
@@ -68,7 +69,8 @@ def run(name, destination, limit):
     table = pd.DataFrame(rows, columns=None if rows else
                          ["frame", "track_id", "class_name", "bottom_x", "bottom_y"])
     assigned = assign_lane_names(table, lanes)
-    full = confirm_violations(assigned, 10, {l["name"]: l.get("allowed_classes") for l in lanes})
+    full = confirm_violations(assigned, 10, {l["name"]: l.get("allowed_classes") for l in lanes},
+                              frame_height=height)
     detail = full[full["confirmed_violation"]]
     export = time.perf_counter()
     clips = _save_clips(VIDEO, detail, lanes, destination, fps)

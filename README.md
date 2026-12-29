@@ -67,19 +67,21 @@ Trường `allowed_classes` thay thế danh sách mặc định của từng là
 
 Điểm đại diện cho xe là trung điểm cạnh dưới của khung bao (`bottom_x`, `bottom_y`). Điểm nằm trong đa giác nào thì hệ thống gán xe vào làn đó. Xe ngoài cả hai làn được ghi là `unknown` và không bị đánh dấu.
 
-Video mẫu chỉ xét xe đi từ dưới lên trên ở nửa đường bên phải. Hệ thống kiểm tra xem tung độ điểm đại diện có giảm hơn 20 điểm ảnh hay không.
+Ứng dụng web chỉ xét xe đi từ dưới lên trên trong hai làn đã vẽ. Tung độ điểm đại diện phải giảm hơn `20 × chiều cao khung hình / 360` điểm ảnh trong cùng chuỗi sai làn. Ví dụ, ngưỡng là 20 điểm ảnh với video 360p và 40 điểm ảnh với video 720p.
 
-- **Video đã ghi:** xét hướng trên quỹ đạo của từng mã theo dõi. Hệ thống đánh dấu khi cùng một xe được nhận diện cùng loại và đi sai làn trong ít nhất `min_frames` khung hình liên tiếp (mặc định 10). Nếu thiếu khung hình, loại xe thay đổi hoặc xe trở về đúng làn, hệ thống tách chuỗi quan sát.
+- **Video đã ghi:** xét độ dịch chuyển từ đầu đến cuối mỗi chuỗi cùng mã xe, loại xe và làn đường. Chuỗi phải có ít nhất `min_frames` khung hình liên tiếp (mặc định 10). Thiếu khung hình sẽ tách chuỗi.
 - **Video trực tiếp trên web:** cần ít nhất ba lần quan sát, đủ độ dịch chuyển và đủ thời gian ở làn không phù hợp. Thời gian tối thiểu tính bằng `min_frames / 25` giây, mặc định 0,4 giây. Hệ thống kết thúc chuỗi khi khoảng cách giữa hai lần quan sát vượt 0,5 giây, thời gian không tăng, nguồn kết nối lại hoặc nhận định về xe thay đổi.
 
 Mỗi đoạn được đánh dấu là một trường hợp cần kiểm tra. Hệ thống không tự đọc biển báo hay xác minh hành vi vi phạm.
 
 **Ví dụ:** xe máy có mã 12 đi lên hơn 20 điểm ảnh, nằm trong `lane_2` suốt các khung 41–50 của tệp mẫu. Với quy tắc mặc định, 10 khung liên tiếp này đủ để lưu một đoạn. Nếu mất dấu ở khung 46 thì hai chuỗi 41–45 và 47–50 đều chưa đủ dài.
 
+**Thử nghiệm:** đặt `WEB_CLASS_VOTE=1` để chọn loại xe theo đa số trong ba khung liên tiếp cùng mã. Nếu ba nhãn khác nhau, dùng nhãn mới nhất. Tùy chọn này mặc định tắt. Khi bật, `raw_class_name` và `confidence` lưu nhãn và độ tin cậy gốc, còn `class_name` là nhãn dùng để xét làn.
+
 <a id="truc-tiep"></a>
 ## Nguồn video và bộ đệm
 
-- Máy chủ dùng `yt-dlp` để kiểm tra nguồn YouTube. Giao diện chỉ cho chọn nguồn đang phát. Nếu khi bắt đầu xử lý, máy chủ phát hiện nguồn YouTube đã ngừng phát, nó thử mở bản ghi nếu có. Bản ghi được xử lý như video đã lưu.
+- Máy chủ dùng `yt-dlp` để kiểm tra nguồn YouTube. Bạn có thể chọn nguồn đang phát, **BẢN GHI** hoặc **NGOẠI TUYẾN**. Nếu không tìm thấy bản ghi, máy chủ thử mở liên kết gốc. Bản ghi dùng giới hạn khung hình như video tải lên (`0` để xử lý hết).
 - Nút **Dừng** gửi yêu cầu dừng phiên. Khi rời trang, trình duyệt cũng gửi yêu cầu này. Với camera trực tiếp, giao diện đặt `max_frames=0` để không giới hạn số khung hình.
 - Chính sách bảo mật nội dung chỉ cho phép nhúng video YouTube trên trang chính. Máy chủ không cho nhúng khung nội dung trên đường dẫn `/static/`.
 

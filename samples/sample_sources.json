@@ -22,5 +22,17 @@
     "label": "Camera mẫu 4",
     "url": "https://youtu.be/YBwqTx-RysU",
     "kind": "youtube_live"
+  },
+  {
+    "id": "nha_trang_duong_pho",
+    "label": "Camera giám sát đường phố Nha Trang",
+    "url": "https://youtu.be/FEWR7aFXfp4",
+    "kind": "youtube_live"
+  },
+  {
+    "id": "danang_nguyen_hue_20250316",
+    "label": "Cổng trường Nguyễn Huệ, Đà Nẵng · 16/03/2025 · 08:54–10:54",
+    "url": "https://youtu.be/p3Ya3IBz80k",
+    "kind": "youtube_live"
   }
 ]

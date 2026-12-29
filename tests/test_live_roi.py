@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from webapp.capture import LiveCapture, Packet, _buffered_packets
 from webapp.config import ROOT, Settings
-from webapp.inference import lane_roi
+from webapp.inference import ClassVote, lane_roi
 from webapp.live import FrameCache, LiveRules, run_live, youtube_lane_format
 from webapp.main import create_app
 from webapp.sources import SourceError
@@ -22,6 +22,20 @@ LANES = [
     {"name": "lane_1", "points": [[40, 0], [99, 0], [99, 99], [40, 99]]},
     {"name": "lane_2", "points": [[20, 0], [40, 0], [40, 99], [20, 99]]},
 ]
+
+
+def test_vote_uses_raw_classes_and_resets_after_missing_frame():
+    vote = ClassVote()
+    def observe(frame, label):
+        row = dict(frame=frame, track_id=1, class_name=label)
+        vote.update([row])
+        assert row["raw_class_name"] == label
+        return row["class_name"]
+
+    assert [observe(i, cls) for i, cls in enumerate(["car", "car", "bus", "bus"])] == [
+        "car", "car", "car", "bus"
+    ]
+    assert observe(5, "car") == "car"
 
 
 def test_roi_contains_both_polygons_and_clamps_padding():
@@ -84,7 +98,7 @@ def test_youtube_job_scales_once_for_capture_and_inference(tmp_path, monkeypatch
     monkeypatch.setattr("webapp.main.probe_video", lambda *_: pytest.fail("Unexpected probe"))
 
     class FakeTracker:
-        def __init__(self, weights, device, conf, imgsz, lanes, padding):
+        def __init__(self, weights, device, conf, imgsz, lanes, padding, class_vote):
             self.info = {"lanes": lanes, "padding": padding}
 
         def __call__(self, *args):
@@ -164,6 +178,18 @@ def test_live_violation_uses_media_time_and_ends_on_gap_or_epoch():
     assert len(events) == 1
     obs(23, 1, 0.45, 24)
     assert len(events) == 2 and events[1]["id"] != events[0]["id"]
+
+
+def test_live_direction_scales_with_decoded_height():
+    events = []
+    rules = LiveRules(LANES, 10, events.append, lambda *_: None, lambda *_: None)
+    image = np.zeros((720, 100, 3), dtype=np.uint8)
+    for seq, y in enumerate([90, 70, 50, 49]):
+        rules.update(Packet(seq, 0, seq / 5, 0, image), [
+            dict(track_id=1, frame=seq, class_name="car", bottom_x=50, bottom_y=y)
+        ])
+        assert len(events) == int(y < 50)
+    rules.close()
 
 
 def test_evidence_cache_rolls_at_duration_and_counts_pending_exports():

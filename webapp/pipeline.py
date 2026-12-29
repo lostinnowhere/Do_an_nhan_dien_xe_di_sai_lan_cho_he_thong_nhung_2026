@@ -379,9 +379,9 @@ def pick_device(requested: str = "auto") -> str:
 
 
 def prepare_lanes(lanes: list[dict[str, Any]]) -> list[tuple[str, np.ndarray]]:
-    """Chuyển đa giác sang mảng số nguyên 32 bit một lần, dùng lại cho mọi lượt phát hiện."""
+    """Giữ tọa độ thập phân khi kiểm tra điểm gần vạch chia làn."""
     return [
-        (str(lane["name"]), np.asarray(lane["points"], dtype=np.int32))
+        (str(lane["name"]), np.asarray(lane["points"], dtype=np.float32))
         for lane in lanes
     ]
 
@@ -448,20 +448,17 @@ def violation_label(
     return describe_violation(class_name, lane_name, allowed_classes)
 
 
-def track_moves_up(df: pd.DataFrame, track_id: int, min_delta_y: int = MIN_DIRECTION_DELTA_Y) -> bool:
-    """Phương tiện di chuyển từ dưới lên (giá trị bottom_y giảm) nếu chênh lệch vượt ngưỡng."""
-    group = df[df["track_id"] == track_id]
-    if len(group) < 2:
-        return False
-    ordered = group.sort_values("frame")
-    delta_y = float(ordered["bottom_y"].iloc[-1]) - float(ordered["bottom_y"].iloc[0])
-    return delta_y < -min_delta_y
+def direction_threshold(frame_height: int) -> float:
+    """Quy đổi độ dịch chuyển từ video mẫu cao 360 điểm ảnh."""
+    return MIN_DIRECTION_DELTA_Y * frame_height / 360
 
 
 def confirm_violations(
     df: pd.DataFrame,
     min_frames: int,
     lane_rules: dict[str, Any] | None = None,
+    *,
+    frame_height: int = 360,
 ) -> pd.DataFrame:
     """Gán run_id và chỉ xác nhận chuỗi vi phạm đủ dài, liên tiếp."""
     result = df.copy()
@@ -477,44 +474,27 @@ def confirm_violations(
     rules = lane_rules or {}
     result = result.sort_values(["track_id", "frame"]).reset_index(drop=True)
 
-    # Chỉ tính vi phạm khi phương tiện di chuyển từ dưới lên và nằm trên
-    # nửa phải đường (theo quy ước giao thông Việt Nam).
-    up_tracks = {
-        int(track_id)
-        for track_id in result["track_id"].unique()
-        if track_moves_up(result, int(track_id))
-    }
-
-    wrong_lane: list[bool] = []
-    labels: list[str] = []
-    for track_id, class_name, lane_name in zip(
-        result["track_id"].tolist(),
-        result["class_name"].tolist(),
-        result["lane_name"].tolist(),
-    ):
-        allowed = rules.get(lane_name)
-        is_wrong = is_wrong_lane(class_name, lane_name, allowed)
-        if is_wrong and not (
-            int(track_id) in up_tracks and lane_name in RIGHT_DIRECTION_LANES
-        ):
-            is_wrong = False
-        wrong_lane.append(is_wrong)
-        labels.append(describe_violation(class_name, lane_name, allowed) if is_wrong else "")
-    result["wrong_lane"] = wrong_lane
-    result["violation_label"] = labels
+    tracks = result.groupby("track_id", sort=False)
+    previous = tracks[["frame", "class_name", "lane_name"]].shift()
+    new_run = (
+        result["frame"].sub(previous["frame"]).ne(1)
+        | result["class_name"].ne(previous["class_name"])
+        | result["lane_name"].ne(previous["lane_name"])
+    )
+    result["run_id"] = new_run.groupby(result["track_id"], sort=False).cumsum()
+    runs = result.groupby(["track_id", "run_id"], sort=False)
+    y = runs["bottom_y"]
+    upward = y.transform("first") - y.transform("last") > direction_threshold(frame_height)
+    result["violation_label"] = [
+        violation_label(cls, lane, rules.get(lane)) if lane in RIGHT_DIRECTION_LANES else ""
+        for cls, lane in zip(result["class_name"], result["lane_name"])
+    ]
+    result.loc[~upward, "violation_label"] = ""
+    result["wrong_lane"] = result["violation_label"].ne("")
     result["violation_type"] = np.where(result["wrong_lane"], "wrong_lane", "none")
     result["has_violation"] = result["wrong_lane"]
 
-    same_state = (
-        result.groupby("track_id")["wrong_lane"].shift().eq(result["wrong_lane"])
-        & result.groupby("track_id")["class_name"].shift().eq(result["class_name"])
-    )
-    consecutive = result.groupby("track_id")["frame"].diff().eq(1)
-    result["run_id"] = (
-        (~(same_state & consecutive)).groupby(result["track_id"]).cumsum()
-    )
-
-    run_frames = result.groupby(["track_id", "run_id"])["frame"].transform("size")
+    run_frames = runs["frame"].transform("size")
     result["confirmed_violation"] = result["wrong_lane"] & (run_frames >= int(min_frames))
     return result
 
@@ -567,8 +547,9 @@ def _detect_and_track(
     lanes: list[dict[str, Any]] | None = None,
     roi_padding: float | None = None,
     should_stop: Callable[[], bool] | None = None,
+    class_vote: bool = False,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding)
+    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding, class_vote)
     rows: list[dict[str, Any]] = []
     timing = Counter()
     started = reported = time.perf_counter()
@@ -620,6 +601,8 @@ def _detect_and_track(
     }
     columns = ["frame", "pts_sec", "source_epoch", "track_id", "class_name", "confidence",
                "x1", "y1", "x2", "y2", "center_x", "center_y", "bottom_x", "bottom_y"]
+    if class_vote:
+        columns.append("raw_class_name")
     return pd.DataFrame(rows, columns=columns), stats
 
 
@@ -771,6 +754,8 @@ def _save_clips(
                 "start_frame": int(group["frame"].min()),
                 "end_frame": int(group["frame"].max()),
                 "frames": len(group),
+                "encoded": 0,
+                "label": group["violation_label"].iloc[0] if "violation_label" in group else "",
                 "bbox_by_frame": {
                     int(row["frame"]): row for _, row in group.iterrows()
                 },
@@ -795,8 +780,13 @@ def _save_clips(
             "first_frame": item["start_frame"],
             "last_frame": item["end_frame"],
             "frames": item["frames"],
-            "label": item.get("label", ""),
-            "clip": item["final_path"].name,
+            "label": item["label"],
+            "encoded": item["encoded"],
+            "incomplete": item["encoded"] != item["frames"],
+            "evidence": "failed" if not item["encoded"] else (
+                "ready" if item["encoded"] == item["frames"] else "partial"
+            ),
+            "clip": item["final_path"].name if item["encoded"] else None,
             "thumbnail": (
                 item["thumb_path"].name if item["thumb_path"].is_file() else None
             ),
@@ -809,16 +799,10 @@ def _save_clips(
         finalized.add(index)
         item = events[index]
         writer = item["writer"]
-        if writer is None:
-            # Chưa kịp mở (luồng kết thúc sớm): không có đoạn video.
-            item["ok"] = False
-            completed += 1
-            if on_progress is not None:
-                on_progress(completed, total)
-            return
-        writer.release()
+        if writer is not None:
+            writer.release()
 
-        ok = item["tmp_path"].is_file() and item["tmp_path"].stat().st_size > 0
+        ok = writer is not None and item["tmp_path"].is_file() and item["tmp_path"].stat().st_size > 0
         if ok:
             converted = item["final_path"].with_suffix(".h264.tmp.mp4")
             if not _transcode(item["tmp_path"], converted):
@@ -827,31 +811,29 @@ def _save_clips(
             else:
                 converted.replace(item["final_path"])
                 item["tmp_path"].unlink(missing_ok=True)
-            ok = item["final_path"].is_file() and item["final_path"].stat().st_size > 0
+            saved = cv2.VideoCapture(str(item["final_path"]))
+            try:
+                if saved.isOpened():
+                    item["encoded"] = int(saved.get(cv2.CAP_PROP_FRAME_COUNT))
+            finally:
+                saved.release()
         else:
             item["tmp_path"].unlink(missing_ok=True)
-        item["ok"] = ok
 
         completed += 1
         if on_progress is not None:
             on_progress(completed, total)
-        if ok and on_event is not None:
+        if on_event is not None:
             on_event(event_payload(item))
 
     ordered = sorted(
         range(total),
         key=lambda i: (events[i]["start_frame"], events[i]["track_id"], events[i]["event"]),
     )
-    min_start = min(item["start_frame"] for item in events)
     max_end = max(item["end_frame"] for item in events)
 
-    if is_stream_source(source):
-        stream_source = True
-        frame_id = 0
-    else:
-        stream_source = False
-        cap.set(cv2.CAP_PROP_POS_FRAMES, max(0, min_start - 1))
-        frame_id = min_start - 1
+    stream_source = is_stream_source(source)
+    frame_id = 0
 
     active: list[int] = []
     next_pos = 0
@@ -938,7 +920,6 @@ def _save_clips(
     result = [
         event_payload(item)
         for item in sorted(events, key=lambda entry: entry["order"])
-        if item.get("ok")
     ]
     return result
 
@@ -959,6 +940,7 @@ def run_pipeline(
     should_stop: Callable[[], bool] | None = None,
     evidence_cache_sec: int = Settings.evidence_cache_sec,
     evidence_cache_mib: int = Settings.evidence_cache_mib,
+    class_vote: bool = False,
 ) -> dict[str, Any]:
     job_dir = Path(job_dir)
     pipeline_started = time.perf_counter()
@@ -986,6 +968,7 @@ def run_pipeline(
                 write_progress(job_dir, "probing", 3, "Nguồn trực tiếp đã kết thúc; chuyển sang video lưu trữ")
         if not vod:
             return run_live(job_dir, source, lanes, weights=weights, device=resolved_device,
+                            class_vote=class_vote,
                             conf=conf, imgsz=imgsz, roi_padding=roi_padding, min_frames=min_frames,
                             max_frames=max_frames, check_stop=check_stop, lane_reference=lane_reference,
                             evidence_cache_sec=evidence_cache_sec, evidence_cache_mib=evidence_cache_mib)
@@ -1018,7 +1001,7 @@ def run_pipeline(
     positions, stats = _detect_and_track(
         source=source, weights=weights, device=resolved_device, conf=conf, imgsz=imgsz,
         max_frames=max_frames, total_frames=total, on_frame=on_frame, lanes=lanes,
-        roi_padding=roi_padding, should_stop=should_stop,
+        roi_padding=roi_padding, should_stop=should_stop, class_vote=class_vote,
     )
 
     positions.to_csv(job_dir / "vehicle_positions_by_frame.csv", index=False)
@@ -1028,7 +1011,7 @@ def run_pipeline(
     rule_start = time.perf_counter()
     full = assign_lane_names(positions, lanes)
     lane_rules = {lane["name"]: lane.get("allowed_classes") for lane in lanes}
-    full = confirm_violations(full, min_frames, lane_rules)
+    full = confirm_violations(full, min_frames, lane_rules, frame_height=info["height"])
     detail = full[full["confirmed_violation"]].copy()
     summary = summarize_violations(detail)
     stats["rules_sec"] = time.perf_counter() - rule_start
@@ -1050,6 +1033,7 @@ def run_pipeline(
             "device": stats["runtime"]["device"],
             "imgsz": imgsz,
             "conf": conf,
+            "class_vote": class_vote,
             "min_frames": int(min_frames),
             "max_frames": int(max_frames),
         },
@@ -1060,6 +1044,8 @@ def run_pipeline(
             "violation_frames": len(detail),
             "violation_events": 0,
             "clips": 0,
+            "failed_clips": 0,
+            "dropped_evidence_total": 0,
         },
         "summary": _records(summary),
         "events": events_meta,
@@ -1080,7 +1066,10 @@ def run_pipeline(
         # Mỗi đoạn video xong được đưa ngay vào siêu dữ liệu để giao diện hiện dần.
         events_meta.append(event)
         meta["metrics"]["violation_events"] = len(events_meta)
-        meta["metrics"]["clips"] = len(events_meta)
+        metrics = meta["metrics"]
+        metrics["clips"] += int(bool(event["clip"]))
+        metrics["failed_clips"] += int(not event["clip"])
+        metrics["dropped_evidence_total"] += max(0, event["frames"] - event["encoded"])
         _atomic_json(job_dir / "meta.json", meta)
 
     export_start = time.perf_counter()
@@ -1091,7 +1080,6 @@ def run_pipeline(
     meta["metrics"]["clips_sec"] = time.perf_counter() - export_start
 
     meta["metrics"]["violation_events"] = len(events_meta)
-    meta["metrics"]["clips"] = len(events_meta)
     # Tốc độ khung hình/giây thực tế từ đầu đến cuối: gồm cả theo dõi và xuất đoạn video.
     total_elapsed = time.perf_counter() - pipeline_started
     meta["metrics"]["tracking_sec"] = stats["elapsed_sec"]

@@ -190,6 +190,7 @@ def create_app(
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if path == "/" or path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
             frame_src = "https://www.youtube.com" if path == "/" else "'none'"
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; script-src 'self'; style-src 'self'; "

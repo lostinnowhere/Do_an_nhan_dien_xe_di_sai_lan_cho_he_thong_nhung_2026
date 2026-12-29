@@ -181,3 +181,30 @@ def test_empty_detail_returns_empty_summary():
     summary = summarize_violations(full[full["confirmed_violation"]])
     assert summary.empty
     assert "violation_label" in summary.columns
+
+
+def test_motion_must_occur_in_same_lane_run():
+    rows = []
+    _add_track(rows, 1, "car", range(1, 11), 25, step=0)
+    _add_track(rows, 1, "car", [11], 125, y=50)
+    _add_track(rows, 2, "car", range(1, 7), 25)
+    _add_track(rows, 2, "car", range(7, 13), 125, y=70)
+    positions = assign_lane_names(pd.DataFrame(rows), LANES)
+    assert not confirm_violations(positions, 10).confirmed_violation.any()
+    full = confirm_violations(positions, 10, {"lane_2": ["bus"]})
+    assert not full.confirmed_violation.any()
+
+
+def test_fractional_divider_and_scaled_motion():
+    lanes = [
+        {"name": "lane_1", "points": [[50.8, 0], [100, 0], [100, 100], [50.8, 100]]},
+        {"name": "lane_2", "points": [[0, 0], [50.8, 0], [50.8, 100], [0, 100]]},
+    ]
+    rows = []
+    _add_track(rows, 1, "motorbike", range(1, 12), 50.3, step=-4)
+    positions = assign_lane_names(pd.DataFrame(rows), lanes)
+    assert positions.lane_name.eq("lane_2").all()
+    assert confirm_violations(positions, 10, frame_height=360).confirmed_violation.all()
+    assert not confirm_violations(positions, 10, frame_height=720).confirmed_violation.any()
+    positions.loc[10, "bottom_y"] -= 1
+    assert confirm_violations(positions, 10, frame_height=720).confirmed_violation.all()

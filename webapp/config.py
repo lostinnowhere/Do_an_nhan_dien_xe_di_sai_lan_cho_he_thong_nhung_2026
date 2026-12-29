@@ -43,6 +43,7 @@ class Settings:
     input_width: int | None = None
     evidence_cache_sec: int = 60
     evidence_cache_mib: int = 12288
+    class_vote: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -75,6 +76,7 @@ class Settings:
                 os.environ.get("WEB_SOURCES_FILE", root / "samples" / "sample_sources.json")
             ).resolve(),
             live_timeout=max(5, _env_int("WEB_LIVE_TIMEOUT", 25)),
+            class_vote=os.environ.get("WEB_CLASS_VOTE") == "1",
             evidence_cache_sec=max(1, _env_int("WEB_EVIDENCE_CACHE_SEC", cls.evidence_cache_sec)),
             evidence_cache_mib=max(1, _env_int("WEB_EVIDENCE_CACHE_MIB", cls.evidence_cache_mib)),
         )

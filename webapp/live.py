@@ -16,7 +16,7 @@ from .capture import LiveCapture
 from .config import Settings
 from .inference import Tracker, lane_roi
 from .pipeline import (
-    MIN_DIRECTION_DELTA_Y,
+    direction_threshold,
     PipelineError,
     _annotate_frame,
     _atomic_json,
@@ -183,7 +183,7 @@ class LiveRules:
                 pending = state["pending"]
                 pending.write(json.dumps(row, ensure_ascii=False) + "\n")
                 if (state["count"] < 3 or now - state["start"] + 1e-9 < self.duration
-                        or state["y"] - row["bottom_y"] <= MIN_DIRECTION_DELTA_Y):
+                        or state["y"] - row["bottom_y"] <= direction_threshold(packet.image.shape[0])):
                     continue
                 self.confirmed += 1
                 key = row["track_id"]
@@ -222,7 +222,7 @@ def youtube_lane_format(source, lanes, reference, imgsz, padding):
 
 
 def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_padding,
-             min_frames, max_frames, check_stop, paced=False, lane_reference=None,
+             min_frames, max_frames, check_stop, paced=False, lane_reference=None, class_vote=False,
              evidence_cache_sec=Settings.evidence_cache_sec, evidence_cache_mib=Settings.evidence_cache_mib):
     """Không mở camera lần hai; tệp CSV được ghi dần, siêu dữ liệu giữ 200 lượt gần nhất."""
     for folder in ("clips", "thumbs"):
@@ -234,7 +234,7 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
         check_stop()
         lanes = scale_lanes(lanes, *lane_reference, youtube_format["width"], youtube_format["height"])
         _atomic_json(root / "lanes.json", lanes)
-    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding)
+    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding, class_vote)
     events, tasks = deque(maxlen=200), deque()
     elapsed_ms = Counter()
     times, ages = deque(maxlen=512), deque(maxlen=2048)
@@ -250,6 +250,8 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
             ThreadPoolExecutor(max_workers=1, thread_name_prefix="lane-clip") as pool:
         columns = ["frame", "pts_sec", "source_epoch", "track_id", "class_name", "confidence",
                    "x1", "y1", "x2", "y2", "center_x", "center_y", "bottom_x", "bottom_y", "lane_name"]
+        if class_vote:
+            columns.append("raw_class_name")
         writer = csv.DictWriter(positions, columns)
         writer.writeheader()
         detail_writer = csv.DictWriter(detail, [*columns, "event", "violation_type"])

@@ -64,6 +64,20 @@ def test_save_clips_single_pass_handles_overlapping_events(tmp_path):
     assert len(list((tmp_path / "thumbs").glob("*.jpg"))) == 2
 
 
+def test_save_clips_reports_partial_and_missing_evidence(tmp_path):
+    video = tmp_path / "input.mp4"
+    _video(video, frames=7)
+    rows = [_row(frame, 1) for frame in range(5, 10)]
+    rows += [_row(frame, 2) for frame in range(12, 17)]
+    pushed = []
+    partial, missing = _save_clips(video, pd.DataFrame(rows), [], tmp_path, 10, on_event=pushed.append)
+    assert pushed == [partial, missing]
+    assert partial["incomplete"] and partial["evidence"] == "partial"
+    assert partial["encoded"] == _frames(tmp_path / "clips" / partial["clip"]) == 3
+    assert missing["incomplete"] and missing["evidence"] == "failed"
+    assert missing["encoded"] == 0 and missing["clip"] is None
+
+
 def test_save_clips_stops_when_cancelled(tmp_path):
     video = tmp_path / "input.mp4"
     _video(video)

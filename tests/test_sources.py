@@ -63,6 +63,8 @@ def test_shipped_sample_sources_include_new_live_urls():
     urls = {item["url"] for item in sources}
     assert "https://www.youtube.com/live/b7x5UeQbmHI" in urls
     assert "https://youtu.be/YBwqTx-RysU" in urls
+    assert "https://youtu.be/FEWR7aFXfp4" in urls
+    assert "https://youtu.be/p3Ya3IBz80k" in urls
     assert all(item["kind"] == "youtube_live" for item in sources)
 
 

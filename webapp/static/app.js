@@ -183,7 +183,7 @@ function setBusy(busy) {
   els.resetTrapezoid.disabled = busy || !state.selectedSource || !laneState.corners;
   els.confirmLanes.disabled = busy || !state.selectedSource || !laneState.corners;
   for (const radio of document.querySelectorAll('input[name="live-source"]')) {
-    radio.disabled = radio.dataset.offline === "1";
+    radio.disabled = busy || radio.dataset.selectable === "0";
   }
   for (const input of [els.minFrames, els.maxFrames]) {
     input.disabled = busy;
@@ -240,7 +240,7 @@ function updateStatus(job) {
   const progress = job.progress || {};
   const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
   const status = job.status || "running";
-  const live = job.source === "camera" || Boolean(job.video && job.video.is_live);
+  const live = job.video?.is_live ?? (job.source === "camera" && !state.selectedSource?.offline);
 
   els.statusPanel.hidden = false;
   setOutputState(status);
@@ -456,10 +456,8 @@ function renderStats(metrics) {
     statCard(
       "Đoạn video đã xuất",
       formatNumber(metrics.clips),
-      live
-        ? issues.join(" · ") || saved
-        : `${formatNumber(metrics.violation_frames)} khung hình được đánh dấu`,
-      live && issues.length > 0,
+      issues.join(" · ") || (live ? saved : `${formatNumber(metrics.violation_frames)} khung hình được đánh dấu`),
+      issues.length > 0,
     ),
     statCard(
       "Tốc độ xử lý",
@@ -902,7 +900,9 @@ function computeLanes() {
       bottom[leftIndex],
       bottom[rightIndex],
     ].map(([x, y]) => [round(x), round(y)]);
-    lanes.push({ name: `lane_${lane}`, points });
+    const name = `lane_${lane}`;
+    const allowed = state.config?.reference_lanes?.find(item => item.name === name)?.allowed_classes;
+    lanes.push(allowed ? { name, points, allowed_classes: allowed } : { name, points });
   }
   return lanes;
 }
@@ -1157,15 +1157,13 @@ function buildJobRequest() {
   data.append("lanes_height", String(laneState.height));
   data.append("min_frames", els.minFrames.value || String(state.config?.min_frames ?? 10));
 
+  const unlimited = source.kind === "live" && !source.offline;
+  data.append("max_frames", unlimited ? "0" : (els.maxFrames.value.trim() || "0"));
   if (source.kind === "live") {
-    // Nguồn trực tiếp luôn chạy đến khi bấm Dừng hoặc đóng trang.
-    data.append("max_frames", "0");
     data.append("source", source.url);
     return { url: "/api/jobs", options: { method: "POST", body: data } };
   }
 
-  const maxValue = (els.maxFrames.value || "0").trim();
-  data.append("max_frames", maxValue === "" ? "0" : maxValue);
   if (source.kind === "sample") {
     return { url: "/api/jobs/sample", options: { method: "POST", body: data } };
   }
@@ -1306,27 +1304,33 @@ async function checkLiveStatus(item, badge, li, radio) {
     if (data.live === true) {
       badge.textContent = "ĐANG PHÁT TRỰC TIẾP";
       badge.className = "live-badge live";
-      radio.dataset.offline = "0";
+      item.offline = false;
+      radio.dataset.selectable = "1";
+      li.classList.remove("is-offline");
     } else if (data.live === false) {
-      badge.textContent = "NGOẠI TUYẾN";
+      badge.textContent = data.available_recording_url ? "BẢN GHI" : "NGOẠI TUYẾN";
       badge.className = "live-badge offline";
-      radio.dataset.offline = "1";
-      radio.disabled = true;
+      item.offline = true;
+      radio.dataset.selectable = "1";
       li.classList.add("is-offline");
+      badge.title = data.available_recording_url
+        ? "Chọn để xử lý bản ghi."
+        : "Chọn để thử mở video từ liên kết gốc.";
     } else {
       badge.textContent = "CHƯA RÕ TRẠNG THÁI";
       badge.className = "live-badge unknown";
-      radio.dataset.offline = "1";
-      radio.disabled = true;
+      radio.dataset.selectable = "0";
       li.classList.add("is-offline");
+    }
+    if (radio.checked && radio.isConnected && radio.dataset.selectable === "1") {
+      state.selectedSource.offline = item.offline;
     }
     if (data.error) badge.title = data.error;
   } catch (error) {
     badge.textContent = "LỖI";
     badge.className = "live-badge unknown";
     badge.title = error.message;
-    radio.dataset.offline = "1";
-    radio.disabled = true;
+    radio.dataset.selectable = "0";
     li.classList.add("is-offline");
   }
   setBusy(state.busy);
@@ -1340,6 +1344,7 @@ function selectLiveSource(item) {
     file: null,
     url: item.url,
     label: item.label,
+    offline: item.offline === true,
   });
 }
 
@@ -1364,10 +1369,10 @@ function sourceItem(item) {
   radio.type = "radio";
   radio.name = "live-source";
   radio.value = item.url;
-  radio.dataset.offline = "0";
+  radio.dataset.selectable = "0";
+  radio.disabled = true;
   radio.checked =
     state.selectedSource && state.selectedSource.kind === "live" && state.selectedSource.url === item.url;
-  radio.disabled = state.busy;
   radio.addEventListener("change", () => {
     if (radio.checked) selectLiveSource(item);
   });

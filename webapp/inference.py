@@ -40,14 +40,36 @@ def tracked_rows(result, frame_id, offset, epoch, pts):
     return rows
 
 
+class ClassVote:
+    """Bỏ phiếu trên ba nhãn gốc liên tiếp của cùng một xe."""
+
+    def __init__(self):
+        self.previous = {}
+
+    def update(self, rows):
+        current = {}
+        for row in rows:
+            key = row["track_id"]  # Bao gồm mã lần kết nối.
+            frame = row["frame"]
+            raw = row["raw_class_name"] = row["class_name"]
+            last, older, recent = self.previous.get(key, (None, None, None))
+            if last != frame - 1:
+                recent = None
+            elif recent is not None and recent == older:
+                row["class_name"] = recent
+            current[key] = (frame, recent, raw)
+        self.previous = current
+
+
 class Tracker:
     """Mỗi nguồn dùng một mô hình và một trạng thái ByteTrack riêng."""
 
-    def __init__(self, weights: Path, device, conf, imgsz, lanes, padding=None):
+    def __init__(self, weights: Path, device, conf, imgsz, lanes, padding=None, class_vote=False):
         from ultralytics import YOLO
 
         self.model = YOLO(str(weights), task="detect")
         self.lanes, self.padding = lanes, padding
+        self.vote = ClassVote() if class_vote else None
         hw = [imgsz, imgsz] if isinstance(imgsz, int) else list(imgsz)
         if (not isinstance(imgsz, int) or weights.suffix == ".onnx") and (
             len(hw) != 2 or any(n < 32 or n % 32 for n in hw)
@@ -55,7 +77,8 @@ class Tracker:
             raise ValueError("Chiều cao và chiều rộng phải là bội số dương của 32")
         self.size = self.bounds = self.epoch = None
         self.info = {"model": weights.name, "sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
-                     "conf": conf, "iou": .5, "tracker": "bytetrack.yaml", "stride": 1}
+                     "conf": conf, "iou": .5, "tracker": "bytetrack.yaml", "stride": 1,
+                     "class_vote": class_vote}
         self.options = {"conf": conf, "imgsz": imgsz, "device": device, "iou": .5,
                         "tracker": "bytetrack.yaml", "persist": True, "verbose": False,
                         "rect": isinstance(imgsz, int)}
@@ -113,6 +136,9 @@ class Tracker:
             if session is not None:
                 self.info["providers"] = session.get_providers()
                 self.info["threads"] = session.get_session_options().intra_op_num_threads
-        return tracked_rows(result, frame_id, (x, y), epoch, pts), {
+        rows = tracked_rows(result, frame_id, (x, y), epoch, pts)
+        if self.vote:
+            self.vote.update(rows)
+        return rows, {
             **result.speed, "tracking": self.track_ms,
         }
