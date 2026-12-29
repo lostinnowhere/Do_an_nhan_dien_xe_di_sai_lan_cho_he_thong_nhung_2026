@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .capture import open_capture
+from .config import Settings
 from .inference import Tracker
 from .sources import SourceError, check_live_status, is_youtube_url, resolve_stream_url
 
@@ -956,6 +957,8 @@ def run_pipeline(
     roi_padding: float | None = None,
     lane_reference: tuple[int, int] | None = None,
     should_stop: Callable[[], bool] | None = None,
+    evidence_cache_sec: int = Settings.evidence_cache_sec,
+    evidence_cache_mib: int = Settings.evidence_cache_mib,
 ) -> dict[str, Any]:
     job_dir = Path(job_dir)
     pipeline_started = time.perf_counter()
@@ -984,7 +987,8 @@ def run_pipeline(
         if not vod:
             return run_live(job_dir, source, lanes, weights=weights, device=resolved_device,
                             conf=conf, imgsz=imgsz, roi_padding=roi_padding, min_frames=min_frames,
-                            max_frames=max_frames, check_stop=check_stop, lane_reference=lane_reference)
+                            max_frames=max_frames, check_stop=check_stop, lane_reference=lane_reference,
+                            evidence_cache_sec=evidence_cache_sec, evidence_cache_mib=evidence_cache_mib)
     source = resolve_media_source(source)
     info = probe_video(source)
     if lane_reference:

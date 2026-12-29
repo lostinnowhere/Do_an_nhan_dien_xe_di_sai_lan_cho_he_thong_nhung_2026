@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from webapp.capture import LiveCapture, Packet, _buffered_packets
 from webapp.config import ROOT, Settings
 from webapp.inference import lane_roi
-from webapp.live import LiveRules, youtube_lane_format
+from webapp.live import FrameCache, LiveRules, run_live, youtube_lane_format
 from webapp.main import create_app
 from webapp.sources import SourceError
 
@@ -163,6 +163,64 @@ def test_live_violation_uses_media_time_and_ends_on_gap_or_epoch():
     assert len(events) == 1
     obs(23, 1, 0.45, 24)
     assert len(events) == 2 and events[1]["id"] != events[0]["id"]
+
+
+def test_evidence_cache_rolls_at_duration_and_counts_pending_exports():
+    image = np.zeros((20, 20, 3), dtype=np.uint8)
+    cache = FrameCache(max_bytes=3 * image.nbytes)
+    assert cache.add(Packet(1, 0, 0., 0, image))
+    assert cache.add(Packet(2, 0, 59.9, 0, image.copy()))
+    cache.refs.update([2, 2])  # Hai xe đang chờ xuất cùng một ảnh.
+    assert cache.add(Packet(3, 0, 60., 0, image.copy()))
+    assert set(cache.images) == {2, 3}
+    assert cache.add(Packet(4, 0, 60.1, 0, image.copy()))
+    assert cache.add(Packet(5, 0, 60.2, 0, image.copy()))
+    assert set(cache.images) == {2, 4, 5}
+    cache.clear()
+    cache.release(2)
+    assert cache.nbytes == image.nbytes
+    cache.release(2)
+    assert cache.nbytes == 0
+    assert not cache.add(Packet(6, 0, 61., 0, np.zeros((40, 40, 3), dtype=np.uint8)))
+    assert not cache.images
+
+
+@pytest.mark.parametrize(("seconds", "saved"), [(60, 28), (1, 10)])
+def test_shared_live_frames_export_for_all_vehicles(tmp_path, monkeypatch, seconds, saved):
+    import av
+
+    images = [np.full((100, 100, 3), seq, dtype=np.uint8) for seq in range(28)]
+
+    def read(capture):
+        for seq, image in enumerate(images):
+            capture.frames.put(Packet(seq, 0, seq / 10, time.perf_counter(), image))
+            capture.decoded += 1
+        capture.done.set()
+
+    def track(image, seq, epoch, pts):
+        return [
+            dict(frame=seq, pts_sec=pts, track_id=key, class_name="car", bottom_x=50,
+                 bottom_y=90 - 2 * seq, x1=45, y1=20, x2=55, y2=30)
+            for key in range(4)
+        ], {}
+
+    track.info = {}
+    monkeypatch.setattr("webapp.live.MAX_PENDING_CLIPS", 2)
+    monkeypatch.setattr(LiveCapture, "_read", read)
+    monkeypatch.setattr("webapp.live.Tracker", lambda *_: track)
+    meta = run_live(tmp_path, "unused", LANES, weights=None, device="cpu", conf=.2,
+                    imgsz=640, roi_padding=None, min_frames=10, max_frames=0,
+                    check_stop=lambda: None, evidence_cache_sec=seconds, evidence_cache_mib=1)
+    metrics = meta["metrics"]
+    assert metrics["clips"] == 4
+    assert metrics["encoded_total"] == 4 * saved
+    assert metrics["dropped_evidence_total"] == 4 * (28 - saved)
+    assert metrics["evidence_cache_bytes"] == 0
+    for event in meta["events"]:
+        assert event["incomplete"] == (saved < 28)
+        with av.open(str(tmp_path / "clips" / event["clip"])) as video:
+            assert sum(1 for _ in video.decode(video=0)) == saved
+    assert all(np.all(image == seq) for seq, image in enumerate(images))
 
 
 def test_capture_bounds_overflow_and_discards_old_epoch(monkeypatch):

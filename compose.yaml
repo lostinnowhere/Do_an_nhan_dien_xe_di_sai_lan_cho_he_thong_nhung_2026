@@ -17,6 +17,8 @@ services:
       WEB_MAX_UPLOAD_MB: 200
       WEB_MAX_FRAMES: 0
       WEB_WEIGHTS: /app/models/yolo11n_6c_ft.pt
+      WEB_EVIDENCE_CACHE_SEC: ${WEB_EVIDENCE_CACHE_SEC:-60}
+      WEB_EVIDENCE_CACHE_MIB: ${WEB_EVIDENCE_CACHE_MIB:-12288}
     volumes:
       - laneguard_runs:/app/web_runs
     restart: "no"

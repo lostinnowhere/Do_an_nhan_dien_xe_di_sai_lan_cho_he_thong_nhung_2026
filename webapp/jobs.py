@@ -66,6 +66,8 @@ def run_job(job_dir: Path, job: dict[str, Any], settings: Settings) -> dict[str,
         roi_padding=settings.roi_padding,
         lane_reference=tuple(config["lane_reference"]) if "lane_reference" in config else None,
         device=settings.device,
+        evidence_cache_sec=settings.evidence_cache_sec,
+        evidence_cache_mib=settings.evidence_cache_mib,
         should_stop=lambda: (job_dir / "cancel").exists(),
     )
 

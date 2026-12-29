@@ -4,7 +4,7 @@ Hệ thống giúp người xem tìm nhanh những đoạn video cần kiểm tr
 
 **Phạm vi hiện tại:** chỉ xét hai làn đã vẽ ở **phần đường bên phải**, theo hướng từ dưới lên trong ảnh mẫu. Kể cả khi YOLO nhận toàn khung hình, quy tắc sai làn vẫn chỉ áp dụng trong hai đa giác này. Hệ thống chưa tự đọc biển báo, nhận diện vạch kẻ, đo tốc độ hay phát hiện ngược chiều. Mỗi đoạn là một nghi vấn cần người xem kiểm tra.
 
-**Chuẩn bị thuyết trình:** [33 câu hỏi và trả lời](docs/cau-hoi-thuyet-trinh.html) · [Sơ đồ quy trình](docs/workflow.html) · [Biểu đồ tổng hợp](docs/charts/finetune_roi.png) · [Tài liệu trình chiếu](docs/README.md). Chỉ cần gửi tệp `cau-hoi-thuyet-trinh.html` cho các thành viên. Tệp đã nhúng hình minh họa và mở được ngoại tuyến trên trình duyệt máy tính hoặc điện thoại.
+**Chuẩn bị thuyết trình:** [66 câu hỏi và trả lời](docs/cau-hoi-thuyet-trinh.html) · [Sơ đồ quy trình](docs/workflow.html) · [Biểu đồ tổng hợp](docs/charts/finetune_roi.png) · [Tài liệu trình chiếu](docs/README.md). Thành viên mới có thể bắt đầu với hai chủ đề “Kiến thức nền”, sau đó ôn theo chương 1, 3, 4 và 6 của bài giảng. Chỉ cần gửi tệp `cau-hoi-thuyet-trinh.html` cho các thành viên. Tệp đã nhúng hình minh họa và mở được ngoại tuyến trên trình duyệt máy tính hoặc điện thoại.
 
 | Mục đích | Tra cứu |
 |---|---|
@@ -98,6 +98,10 @@ Với tệp video và các nguồn khác, mặc định ứng dụng xử lý to
 Với YouTube và nguồn HLS, bộ đọc PyAV trên máy chủ nạp trước **4 giây video nén**. Ví dụ, với nguồn 30 khung hình/giây, bộ đệm thường chứa khoảng 120 khung hình ở dạng nén. Máy chủ giải mã theo mốc thời gian trình chiếu (PTS), giữ tối đa bốn khung hình đã giải mã trong hàng đợi. Trình phát YouTube trên giao diện vẫn tự điều chỉnh chất lượng và phát độc lập.
 
 Khi mạng gián đoạn, máy chủ tiếp tục xử lý phần video đã nhận. Nếu bộ đệm cạn, máy chủ chờ nạp lại trước khi tiếp tục. Bốn giây là thời lượng video dự trữ; độ trễ thực tế còn phụ thuộc vào nguồn phát, tốc độ mạng và máy xử lý. Bộ đệm không thể khôi phục khung hình bị mất từ nguồn. Trường `video.buffer_sec` trong `meta.json` cho biết thời lượng đệm mục tiêu; giá trị `0` cho biết bộ đọc không dùng bộ đệm này.
+
+**Bộ đệm RAM để xuất clip** giữ tối đa **60 giây** khung hình đã xử lý, dùng chung cho mọi xe trong phiên. Khi một lượt đã xác nhận kết thúc, máy chủ xuất các khung hình của lượt đó thành MP4 ở luồng nền. Ảnh đang chờ xuất vẫn tính vào giới hạn **12 GiB** dữ liệu ảnh. RAM được cấp dần theo lượng ảnh thực tế. Ở 30 FPS, một phút ảnh màu 720p cần khoảng 4,63 GiB, còn 1080p cần khoảng 10,43 GiB. Mô hình, bộ giải mã và bộ mã hóa cần thêm RAM.
+
+Có thể đặt `WEB_EVIDENCE_CACHE_SEC` (mặc định `60`) và `WEB_EVIDENCE_CACHE_MIB` (mặc định `12288`) khi chạy trực tiếp hoặc qua Docker Compose. Hãy giảm giới hạn nếu máy hoặc container ít RAM. Khi hết chỗ hoặc quá thời lượng, khung cũ có thể bị loại trước khi lượt kết thúc. Trong `meta.json`, `dropped_evidence_total` đếm số khung thiếu cộng dồn theo từng lượt đã xác nhận; `dropped_inference_total` đếm khung bị bỏ trước khi phân tích.
 
 <a id="api"></a>
 ## Máy chủ và kết quả đầu ra

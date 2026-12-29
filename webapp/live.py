@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 from .capture import LiveCapture
+from .config import Settings
 from .inference import Tracker, lane_roi
 from .pipeline import (
     MIN_DIRECTION_DELTA_Y,
@@ -25,6 +26,43 @@ from .pipeline import (
     write_progress,
 )
 from .sources import select_live_format
+
+MAX_PENDING_CLIPS = 32
+
+
+class FrameCache:
+    """Giữ một ảnh gốc mỗi khung; ảnh đang xuất vẫn tính vào giới hạn RAM."""
+
+    def __init__(self, seconds=Settings.evidence_cache_sec, max_bytes=Settings.evidence_cache_mib << 20):
+        self.seconds = seconds
+        self.max_bytes = max_bytes
+        self.history = deque()
+        self.images = {}
+        self.refs = Counter()
+        self.nbytes = 0
+
+    def release(self, seq):
+        self.refs[seq] -= 1
+        if not self.refs[seq]:
+            del self.refs[seq]
+            self.nbytes -= self.images.pop(seq).nbytes
+
+    def clear(self):
+        while self.history:
+            self.release(self.history.popleft()[1])
+
+    def add(self, packet):
+        size = packet.image.nbytes
+        while self.history and (packet.pts - self.history[0][0] >= self.seconds
+                                or self.nbytes + size > self.max_bytes):
+            self.release(self.history.popleft()[1])
+        if self.nbytes + size > self.max_bytes:
+            return False
+        self.history.append((packet.pts, packet.seq))
+        self.images[packet.seq] = packet.image
+        self.refs[packet.seq] = 1
+        self.nbytes += size
+        return True
 
 
 def encode_clip(root, lanes, event, samples):
@@ -43,12 +81,12 @@ def encode_clip(root, lanes, event, samples):
             stream.time_base = stream.codec_context.time_base = clock
             stream.codec_context.thread_count = 2
             last = -1
-            for row, jpeg in samples:
-                image = cv2.imdecode(jpeg, cv2.IMREAD_COLOR)
+            for row, image in samples:
                 if last < 0:
                     stream.height, stream.width = image.shape[:2]
                     stream.pix_fmt = "yuv420p" if not (stream.width % 2 or stream.height % 2) else "yuv444p"
-                annotated = _annotate_frame(image, lanes, row, event["track_id"],
+                # Hàm vẽ sửa ảnh tại chỗ; mỗi xe cần bản vẽ riêng.
+                annotated = _annotate_frame(image.copy(), lanes, row, event["track_id"],
                                             event["class_name"], "wrong_lane", event["event"])
                 if last < 0:
                     cv2.imwrite(str(thumb), annotated)
@@ -71,7 +109,8 @@ def encode_clip(root, lanes, event, samples):
 class LiveRules:
     """Mỗi lượt vi phạm liên tục chỉ có một mã định danh, không phụ thuộc tốc độ đọc."""
 
-    def __init__(self, lanes, min_frames, on_confirm, on_finish, on_row):
+    def __init__(self, lanes, min_frames, on_confirm, on_finish, on_row, *, cache=None):
+        self.cache = cache if cache is not None else FrameCache()
         self.prepared = prepare_lanes(lanes)
         self.rules = {l["name"]: l.get("allowed_classes") for l in lanes}
         self.duration = min_frames / 25  # Quy ước cũ: 10 khung hình ở 25 khung hình/giây → ngưỡng thời gian 0,4 giây
@@ -84,11 +123,17 @@ class LiveRules:
     def _finish(self, key):
         state = self.active.pop(key)
         if state["event"]:
-            self.on_finish(state["event"], state["samples"])
+            samples = [(row, self.cache.images[row["frame"]]) for row in state["samples"]
+                       if row["frame"] in self.cache.images]
+            missing = state["count"] - len(samples)
+            self.dropped += missing
+            state["event"]["incomplete"] = bool(missing)
+            self.on_finish(state["event"], samples)
 
     def close(self):
         for key in list(self.active):
             self._finish(key)
+        self.cache.clear()
 
     def update(self, packet, rows):
         now = packet.pts
@@ -98,7 +143,7 @@ class LiveRules:
         for key, state in list(self.active.items()):
             if not 0 < now - state["last"] <= .5:
                 self._finish(key)
-        jpeg = None
+        cached = self.cache.add(packet)
         for row in rows:
             lane = lane_for_point(row["bottom_x"], row["bottom_y"], self.prepared)
             row["lane_name"] = lane
@@ -110,23 +155,16 @@ class LiveRules:
                 continue
             state = self.active.setdefault(key, {
                 "label": label, "start": now, "first": row["frame"], "y": row["bottom_y"],
-                "count": 0, "samples": [], "bytes": 0, "event": None, "incomplete": False,
+                "count": 0, "samples": deque(), "event": None,
                 "pending": deque(maxlen=512),
             })
             state["last"] = now
             state["count"] += 1
-            # Một ảnh JPEG gốc cho các xe trong cùng khung hình, tối đa 8 MiB mỗi xe, 48 MiB đang giữ.
-            if jpeg is None:
-                ok, jpeg = cv2.imencode(".jpg", packet.image, [cv2.IMWRITE_JPEG_QUALITY, 95])
-                if not ok:
-                    raise PipelineError("Không lưu được ảnh bằng chứng")
-            if (state["bytes"] + jpeg.nbytes <= 8 << 20
-                    and sum(s["bytes"] for s in self.active.values()) + jpeg.nbytes <= 48 << 20):
-                state["samples"].append((row, jpeg))
-                state["bytes"] += jpeg.nbytes
-            else:
-                state["incomplete"] = True
-                self.dropped += 1
+            samples = state["samples"]
+            while samples and (not self.cache.history or samples[0]["frame"] < self.cache.history[0][1]):
+                samples.popleft()
+            if cached:
+                samples.append(row)
             if state["event"] is None:
                 state["pending"].append(row)
                 if (state["count"] < 3 or now - state["start"] + 1e-9 < self.duration
@@ -147,7 +185,7 @@ class LiveRules:
             else:
                 self.on_row(state["event"], row)
             state["event"].update(last_frame=row["frame"], frames=state["count"], last_pts=now,
-                                  incomplete=state["incomplete"])
+                                  incomplete=len(samples) < state["count"])
 
 
 def youtube_lane_format(source, lanes, reference, imgsz, padding):
@@ -167,7 +205,8 @@ def youtube_lane_format(source, lanes, reference, imgsz, padding):
 
 
 def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_padding,
-             min_frames, max_frames, check_stop, paced=False, lane_reference=None):
+             min_frames, max_frames, check_stop, paced=False, lane_reference=None,
+             evidence_cache_sec=Settings.evidence_cache_sec, evidence_cache_mib=Settings.evidence_cache_mib):
     """Không mở camera lần hai; tệp CSV được ghi dần, siêu dữ liệu giữ 200 lượt gần nhất."""
     for folder in ("clips", "thumbs"):
         (root / folder).mkdir(exist_ok=True)
@@ -179,12 +218,14 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
         lanes = scale_lanes(lanes, *lane_reference, youtube_format["width"], youtube_format["height"])
         _atomic_json(root / "lanes.json", lanes)
     tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding)
-    events, tasks = deque(maxlen=200), []
+    events, tasks = deque(maxlen=200), deque()
     elapsed_ms = Counter()
     times, ages = deque(maxlen=512), deque(maxlen=2048)
     count = detections = encoded = failures = saved = dropped = disk = 0
     start = last_report = time.perf_counter()
     capture = LiveCapture(source, paced=paced, youtube_format=youtube_format)
+    cache = FrameCache(evidence_cache_sec, evidence_cache_mib << 20)
+    tracker.info.update(evidence_cache_sec=cache.seconds, evidence_cache_mib=evidence_cache_mib)
     meta = {"source": "camera", "settings": tracker.info, "summary": [], "metrics": {}}
     with (root / "vehicle_positions_by_frame.csv").open("w", newline="") as positions, \
             (root / "traffic_violations_summary.csv").open("w", newline="") as summary, \
@@ -205,35 +246,42 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
             detail_writer.writerow({**row, "event": event["event"], "violation_type": "wrong_lane"})
 
         def finish(event, samples):
-            nonlocal failures, dropped
-            if not samples or len(tasks) >= 3:
+            nonlocal failures
+            if not samples:
                 event.update(evidence="failed", incomplete=True)
-                dropped += len(samples)
                 failures += 1
                 summary_writer.writerow(event)
-            else:
-                tasks.append((event, pool.submit(encode_clip, root, lanes, dict(event), samples)))
+                return
+            if len(tasks) >= MAX_PENDING_CLIPS:
+                collect()
+            frames = [row["frame"] for row, _ in samples]
+            cache.refs.update(frames)
+            tasks.append((event, frames, pool.submit(encode_clip, root, lanes, dict(event), samples)))
 
         def collect(wait=False):
             nonlocal saved, encoded, disk, failures, dropped
-            for event, future in list(tasks):
-                if not wait and not future.done():
-                    continue
+            # Một luồng mã hóa theo thứ tự. Khi đầy, chỉ chờ đến khi có chỗ trống.
+            while tasks:
+                event, frames, future = tasks[0]
+                if not wait and len(tasks) < MAX_PENDING_CLIPS and not future.done():
+                    break
+                tasks.popleft()
                 try:
                     event.update(future.result())
                 except Exception:  # noqa: BLE001 - giữ lượt vi phạm cả khi bộ mã hóa hoặc ổ đĩa lỗi
                     event.update(evidence="failed", incomplete=True)
                     failures += 1
-                    dropped += event["frames"]
+                    dropped += len(frames)
                 else:
                     encoded += event["encoded"]
                     elapsed_ms["encode"] += event["encode_ms"]
                     disk += event["bytes"]
                     saved += 1
-                tasks.remove((event, future))
+                for seq in frames:
+                    cache.release(seq)
                 summary_writer.writerow(event)
 
-        rules = LiveRules(lanes, min_frames, events.append, finish, confirmed_row)
+        rules = LiveRules(lanes, min_frames, events.append, finish, confirmed_row, cache=cache)
 
         def report():
             nonlocal last_report
@@ -250,6 +298,7 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                          capture_mean_ms=capture.decode_ms / max(1, capture.decoded),
                          queue_age_p95_ms=float(np.percentile(ages, 95)) if ages else None,
                          dropped_inference_total=capture.dropped, dropped_evidence_total=rules.dropped + dropped,
+                         evidence_cache_bytes=cache.nbytes, evidence_cache_frames=len(cache.history),
                          queue_depth=capture.frames.qsize(), source_epoch=capture.epoch,
                          reconnects=capture.reconnects, violation_events=rules.confirmed, clips=saved,
                          failed_clips=failures)

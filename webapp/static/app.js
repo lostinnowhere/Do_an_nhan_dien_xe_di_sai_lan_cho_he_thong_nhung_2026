@@ -407,7 +407,7 @@ async function pollJob() {
   }
 }
 
-function statCard(label, value, note) {
+function statCard(label, value, note, warning = false) {
   const card = document.createElement("div");
   card.className = "stat";
 
@@ -420,7 +420,7 @@ function statCard(label, value, note) {
   valueEl.textContent = value;
 
   const noteEl = document.createElement("p");
-  noteEl.className = "stat-note";
+  noteEl.className = warning ? "stat-note stat-warning" : "stat-note";
   noteEl.textContent = note;
 
   card.append(labelEl, valueEl, noteEl);
@@ -429,7 +429,18 @@ function statCard(label, value, note) {
 
 function renderStats(metrics) {
   const rate = metrics.end_to_end_fps ?? metrics.fps;
-  const fps = rate != null ? `${formatNumber(Number(rate.toFixed(2)))} khung hình/giây` : "—";
+  const fps = rate != null ? `${formatNumber(Number(rate.toFixed(2)))} FPS` : "—";
+  const live = metrics.decoded_fps != null;
+  const failed = metrics.failed_clips ?? 0;
+  const missing = metrics.dropped_evidence_total ?? 0;
+  const skipped = metrics.dropped_inference_total ?? 0;
+  const pending = Math.max(0, metrics.violation_events - metrics.clips - failed);
+  const issues = [];
+  if (failed) issues.push(`${formatNumber(failed)} đoạn lỗi`);
+  if (missing) issues.push(`Thiếu ${formatNumber(missing)} khung hình`);
+  const saved = metrics.encoded_total != null
+    ? `Đã lưu ${formatNumber(metrics.encoded_total)} khung hình`
+    : "Không có lỗi xuất video";
   const summaryStats = document.getElementById("summary-stats");
   if (!summaryStats) return;
   summaryStats.innerHTML = "";
@@ -437,20 +448,27 @@ function renderStats(metrics) {
     statCard(
       "Lượt được đánh dấu",
       formatNumber(metrics.violation_events),
-      metrics.decoded_fps != null
-        ? `${formatNumber(metrics.failed_clips)} đoạn video bị lỗi`
+      live
+        ? (pending ? `${formatNumber(pending)} lượt đang ghi hoặc chờ xuất`
+          : `Đã xử lý ${formatNumber(metrics.frames_processed)} khung hình`)
         : `${formatNumber(metrics.violation_tracks)} phương tiện`,
     ),
     statCard(
       "Đoạn video đã xuất",
       formatNumber(metrics.clips),
-      metrics.decoded_fps != null
-        ? `${formatNumber(metrics.dropped_evidence_total)} khung hình bằng chứng bị mất`
+      live
+        ? issues.join(" · ") || saved
         : `${formatNumber(metrics.violation_frames)} khung hình được đánh dấu`,
+      live && issues.length > 0,
     ),
-    statCard("Tốc độ xử lý trung bình", fps, metrics.decoded_fps != null
-      ? `Đọc trung bình ${formatNumber(Number(metrics.decoded_fps.toFixed(2)))} khung hình/giây · Bỏ qua ${formatNumber(metrics.dropped_inference_total)} khung hình`
-      : `${formatDuration(metrics.elapsed_sec)} đã xử lý`),
+    statCard(
+      "Tốc độ xử lý",
+      fps,
+      live
+        ? `Đọc ${formatNumber(Number(metrics.decoded_fps.toFixed(2)))} FPS · Bỏ qua ${formatNumber(skipped)} khung hình`
+        : `Thời gian xử lý: ${formatDuration(metrics.elapsed_sec)}`,
+      live && skipped > 0,
+    ),
   );
 }
 
@@ -511,7 +529,11 @@ function clipCard(event) {
   const meta = document.createElement("p");
   meta.className = "clip-meta";
   meta.textContent = `Khung hình ${event.first_frame}–${event.last_frame} · ${formatNumber(event.frames)} khung hình`;
-  if (event.incomplete) meta.textContent += " · Đoạn bằng chứng thiếu khung hình";
+  if (event.incomplete) {
+    meta.textContent += event.encoded != null
+      ? ` · Đã lưu ${formatNumber(event.encoded)}/${formatNumber(event.frames)} khung hình`
+      : " · Đoạn video thiếu khung hình";
+  }
 
   const media = document.createElement("div");
   media.className = "clip-media";

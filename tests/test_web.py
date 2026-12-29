@@ -104,7 +104,10 @@ def test_live_stats_use_cumulative_fps(client):
 def test_youtube_player_stays_interactive_behind_lane_canvas(client):
     playwright = pytest.importorskip("playwright.sync_api")
     camera = {"label": "Camera", "url": "https://www.youtube.com/live/aaaaaaaaaaa"}
-    job = {"id": "live", "source": "camera", "status": "running", "metrics": {"fps": 25}}
+    job = {"id": "live", "source": "camera", "status": "running", "metrics": {
+        "fps": 25, "decoded_fps": 30, "frames_processed": 965, "violation_events": 12,
+        "clips": 12, "dropped_evidence_total": 41,
+    }}
 
     def serve(route):
         url = urlsplit(route.request.url)
@@ -149,7 +152,10 @@ def test_youtube_player_stays_interactive_behind_lane_canvas(client):
         assert corner.bounding_box()["x"] < box["x"] - 20
         page.locator("#reset-trapezoid").click()
         page.locator("#confirm-lanes").click()
-        page.locator("#summary-stats .stat-value").first.wait_for()
+        stats = page.locator("#summary-stats")
+        playwright.expect(stats.locator(".stat-value")).to_have_text(["12", "12", "25 FPS"])
+        playwright.expect(stats.locator(".stat-warning")).to_have_text("Thiếu 41 khung hình")
+        assert stats.evaluate("el => el.scrollWidth <= el.clientWidth")
         control.click()
         playwright.expect(control).to_have_text("2")
         page.locator("#stop-run").click()
