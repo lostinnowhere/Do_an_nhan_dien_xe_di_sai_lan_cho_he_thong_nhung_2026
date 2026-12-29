@@ -4,7 +4,7 @@ Hệ thống giúp người xem tìm nhanh những đoạn video cần kiểm tr
 
 **Phạm vi hiện tại:** chỉ xét hai làn đã vẽ ở **phần đường bên phải**, theo hướng từ dưới lên trong ảnh mẫu. Kể cả khi YOLO nhận toàn khung hình, quy tắc sai làn vẫn chỉ áp dụng trong hai đa giác này. Hệ thống chưa tự đọc biển báo, nhận diện vạch kẻ, đo tốc độ hay phát hiện ngược chiều. Mỗi đoạn là một nghi vấn cần người xem kiểm tra.
 
-**Chuẩn bị thuyết trình:** [66 câu hỏi và trả lời](docs/cau-hoi-thuyet-trinh.html) · [Sơ đồ quy trình](docs/workflow.html) · [Biểu đồ tổng hợp](docs/charts/finetune_roi.png) · [Tài liệu trình chiếu](docs/README.md). Thành viên mới có thể bắt đầu với hai chủ đề “Kiến thức nền”, sau đó ôn theo chương 1, 3, 4 và 6 của bài giảng. Chỉ cần gửi tệp `cau-hoi-thuyet-trinh.html` cho các thành viên. Tệp đã nhúng hình minh họa và mở được ngoại tuyến trên trình duyệt máy tính hoặc điện thoại.
+**Chuẩn bị thuyết trình:** [71 câu hỏi và trả lời](docs/cau-hoi-thuyet-trinh.html) · [Giả lập phần cứng](docs/cau-hoi-thuyet-trinh.html#gia-lap) · [Sơ đồ quy trình](docs/workflow.html) · [Biểu đồ tổng hợp](docs/charts/finetune_roi.png) · [Tài liệu trình chiếu](docs/README.md). Thành viên mới có thể bắt đầu với hai chủ đề “Kiến thức nền”, sau đó ôn theo chương 1, 3, 4 và 6 của bài giảng. Chỉ cần gửi tệp `cau-hoi-thuyet-trinh.html` cho các thành viên. Tệp đã nhúng hình minh họa và mở được ngoại tuyến trên trình duyệt máy tính hoặc điện thoại.
 
 | Mục đích | Tra cứu |
 |---|---|
@@ -169,6 +169,8 @@ Các biến `WEB_SAMPLE_VIDEO`, `WEB_DEFAULT_LANES`, `WEB_SOURCES_FILE` lần l�
 ## Kết quả chính
 
 ### Tinh chỉnh mô hình
+
+Xem thêm [thử nghiệm ưu tiên xe tải và xe van](results/t3/README.md), [thông số từng lượt kèm kết quả](results/t3/comparison.csv) và [thử nghiệm tăng mAP](results/t4/README.md). Các bảng dưới đây giữ nguyên số liệu lịch sử.
 
 Bộ dữ liệu [Vehicle Detection Dataset](https://www.kaggle.com/datasets/daudshah/vehicle-detection-dataset) có 9.440 ảnh thuộc bảy loại phương tiện. Sau khi bỏ nhãn xe ba bánh (`rickshaw`) và 56 ảnh chỉ có loại xe này, còn 7.517 ảnh huấn luyện, 1.057 ảnh xác thực và 810 ảnh kiểm thử. Tập xác thực dùng để chọn mô hình. Tập kiểm thử dùng để mô tả kết quả sau huấn luyện.
 

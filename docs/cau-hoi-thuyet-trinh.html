@@ -62,6 +62,13 @@
   .example { max-width:38rem; margin:0 1rem 1rem 3.35rem; background:var(--pale) }
   .example text { fill:var(--ink); font-size:17px; font-weight:600 }
   .example figcaption { background:white }
+  .vm { max-width:29rem; margin:0 auto 1.1rem; border:0 }
+  .vm text { fill:var(--ink); font-size:16px }
+  .vm .label { font-size:17px; font-weight:700; fill:#075985 }
+  .vm figcaption { padding:.6rem .8rem; background:var(--pale) }
+  .vm table { width:100%; border-collapse:collapse; font-size:.93rem }
+  .vm th,.vm td { padding:.5rem .35rem; border-bottom:1px solid var(--line); text-align:right }
+  .vm tr > :first-child { text-align:left }
   .guide { margin:.5rem 0 1rem }
   .chapters { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem; margin:1rem 0 0 }
   .chapters a { display:inline-flex; align-items:center; min-height:44px }
@@ -170,6 +177,7 @@
     <a href="#chuong-3">Ch. 3 · Xử lý ảnh và máy học</a>
     <a href="#chuong-4">Ch. 4 · Học sâu</a>
     <a href="#chuong-6">Ch. 6 · Dữ liệu IoT</a>
+    <a href="#gia-lap">Giả lập phần cứng · QEMU</a>
   </nav>
   <div class="tools" hidden>
     <label>Tìm câu hỏi hoặc câu trả lời
@@ -365,8 +373,13 @@
       <p>Đầu vào giảm từ 409.600 xuống 122.880 điểm ảnh, tức giảm 70%. Đây là số điểm ảnh mô hình xử lý, không phải mức giảm dung lượng video hay thời gian toàn quy trình.</p>
     </details>
     <details>
-      <summary>ROI không vuông thì YOLO chạy thế nào? Vì sao có đầu vào 640 × 640 và 384 × 320?</summary>
-      <p><strong>YOLO11n có thể xử lý ảnh chữ nhật.</strong> Mạng dự đoán khung bao trên các bản đồ đặc trưng có chiều cao và chiều rộng khác nhau. Trong đồ án, mỗi chiều đầu vào được chọn là bội số dương của 32 để phù hợp với mức giảm kích thước lớn nhất của mạng. Cả 640 × 640 và 384 × 320 đều đáp ứng điều kiện này.</p>
+      <summary>Vì sao YOLO11n nhận được đầu vào chữ nhật?</summary>
+      <p><strong>Vì bộ lọc tích chập trượt trên từng vùng nhỏ của ảnh.</strong> Cùng một bộ lọc có thể trượt qua số hàng và số cột khác nhau. Đầu phát hiện dự đoán vị trí và loại xe tại từng ô trên bản đồ đặc trưng, nên lưới dự đoán cũng có thể là hình chữ nhật.</p>
+      <p>Ví dụ, với đầu vào <strong>384 × 320</strong> (cao × rộng), ba mức dự đoán có bước lấy mẫu (stride) 8, 16 và 32 điểm ảnh. Chia từng chiều cho các bước này, ta được ba lưới <strong>48 × 40, 24 × 20 và 12 × 10</strong>. Tổng cộng có 2.520 vị trí dự đoán trước khi lọc. Một xe có thể được dự đoán ở nhiều vị trí.</p>
+      <p>Đồ án chọn mỗi chiều là bội số dương của 32 để các bản đồ đặc trưng khớp kích thước khi phóng to và ghép ở các tầng khác nhau. Cả 640 × 640 và 384 × 320 đều thỏa điều kiện này. Với bản ONNX cố định, còn phải dùng đúng kích thước đã xuất.</p>
+    </details>
+    <details>
+      <summary>YOLO xử lý ROI rộng 303, cao 331 thế nào để vừa khung 384 × 320?</summary>
       <p><strong>ROI là vùng cắt từ ảnh gốc.</strong> Video mẫu rộng 640, cao 360. Sau khi mở rộng ROI 5%, vùng cắt rộng 303, cao 331 điểm ảnh. Kích thước này chưa cần chia hết cho 32. Bảng đo ghi <strong>đầu vào mô hình theo cao × rộng</strong>, nên 384 × 320 nghĩa là cao 384, rộng 320.</p>
       <p><strong>Letterbox</strong> giữ tỷ lệ khi đổi kích thước rồi thêm viền để xe không bị kéo méo. Chọn hệ số nhỏ hơn để cả hai chiều đều vừa khung: <code>min(320 / 303, 384 / 331) ≈ 1,056</code>. Sau khi làm tròn, ảnh rộng 320, cao 350. Thêm 17 hàng viền phía trên và 17 hàng phía dưới là đủ 384 hàng.</p>
       <p><strong>Không phải tệp mô hình nào cũng tự đổi được kích thước đầu vào.</strong> Bản PyTorch cho phép cấu hình đầu vào chữ nhật phù hợp. Với ONNX có kích thước cố định, phải xuất và chạy đúng tensor đã khai báo, chẳng hạn <code>[1, 3, 384, 320]</code>. Không thể đưa trực tiếp tensor này vào tệp ONNX chỉ nhận <code>[1, 3, 640, 640]</code>. Sau suy luận, chương trình loại ảnh hưởng của viền và hệ số co giãn, rồi cộng độ lệch ROI để đưa tọa độ xe về ảnh gốc trước khi xét làn.</p>
@@ -445,6 +458,71 @@
       <summary>Phần nhúng nằm ở đâu? Raspberry Pi 5 chạy được bao nhiêu FPS?</summary>
       <p>Nhóm biên dịch chương trình cho ARM64 và kiểm tra trong QEMU với bốn CPU ảo Cortex-A76 và 4 GB RAM. Máy ảo kiểm tra khả năng chạy phần mềm, chưa mô phỏng đầy đủ chip BCM2712, camera CSI, GPIO và GPU. <strong>Nhóm chưa đo FPS trên Raspberry Pi 5 thật.</strong></p>
       <p>Để kiểm chứng, chạy cùng video, mô hình, số luồng và cấu hình ROI trên bo thật. Đo tốc độ toàn quy trình, độ trễ, bộ nhớ, nhiệt độ và điện năng khi chạy lâu.</p>
+    </details>
+  </section>
+  <section id="gia-lap">
+    <h2>Giả lập phần cứng với QEMU</h2>
+    <details>
+      <summary>Trình bày trong 30 giây: nhóm giả lập phần cứng như thế nào?</summary>
+      <p>“Nhóm muốn kiểm tra chương trình phát hiện xe có chạy được trên kiến trúc ARM64 của Raspberry Pi 5 hay không. Trên máy tính x86_64, nhóm dùng QEMU tạo máy ảo ARM64, khởi động Ubuntu rồi chạy chương trình C++ với video mẫu. Cả hai bản đều tìm được hai mã xe có dấu hiệu sai làn và xuất hai clip. Để biết tốc độ và điện năng thực tế, nhóm cần đo trên bo thật.”</p>
+      <figure class="vm">
+        <svg viewBox="0 0 340 408" role="img" aria-labelledby="vm-title vm-desc">
+          <title id="vm-title">Máy ảo ARM64 nằm bên trong máy chủ x86_64</title>
+          <desc id="vm-desc">QEMU dịch lệnh ARM64 để máy chủ thực thi. Trong máy ảo Ubuntu, chương trình C++ đọc video và cấu hình làn, chạy YOLO11n, theo dõi xe, xét làn và lưu bảng kết quả cùng clip.</desc>
+          <rect x="2" y="2" width="336" height="404" rx="16" fill="#f0f9ff" stroke="#7dd3fc"/>
+          <g fill="none" stroke="#0369a1" stroke-width="2" stroke-linejoin="round">
+            <rect x="17" y="15" width="32" height="21" rx="3"/>
+            <path d="M33 36v6m-10 0h20"/>
+          </g>
+          <text class="label" x="60" y="34">Máy chủ · CPU x86_64</text>
+          <rect x="15" y="56" width="310" height="336" rx="12" fill="#e0f2fe" stroke="#0284c7"/>
+          <text class="label" x="28" y="80">QEMU · Bộ dịch lệnh TCG</text>
+          <text x="28" y="102">Dịch lệnh ARM64 sang x86_64</text>
+          <rect x="26" y="116" width="288" height="264" rx="9" fill="white" stroke="#0d9488"/>
+          <g text-anchor="middle">
+            <text x="170" y="141" class="label">Máy ảo · Ubuntu ARM64</text>
+            <text x="170" y="163">4 CPU ảo Cortex-A76 · 4 GB RAM</text>
+            <rect x="41" y="179" width="258" height="37" rx="6" fill="#f1f5f9"/>
+            <text x="170" y="203">Video mẫu + cấu hình làn</text>
+            <path d="M170 216v20m-5-6 5 6 5-6M170 311v20m-5-6 5 6 5-6" stroke="#00766b" stroke-width="2" fill="none"/>
+            <rect x="41" y="239" width="258" height="72" rx="6" fill="#ccfbf1"/>
+            <text x="170" y="260" font-weight="700">Chương trình C++ ARM64</text>
+            <text x="170" y="281">Đọc ảnh → chạy YOLO11n</text>
+            <text x="170" y="302">Theo dõi xe → xét làn</text>
+            <rect x="41" y="334" width="258" height="34" rx="6" fill="#f1f5f9"/>
+            <text x="170" y="356">Bảng kết quả + clip</text>
+          </g>
+        </svg>
+        <figcaption><strong>Đọc từ ngoài vào trong:</strong> các khung lồng nhau cho biết phần mềm chạy ở đâu. Mũi tên trong khung trắng chỉ đường đi của dữ liệu.</figcaption>
+      </figure>
+    </details>
+    <details>
+      <summary>Máy tính x86_64 thực thi lệnh ARM64 bằng cách nào?</summary>
+      <p>Ví dụ, khi chương trình đọc một điểm ảnh, CPU ảo cần thực hiện lệnh nạp dữ liệu của ARM64. Bộ dịch lệnh TCG của QEMU dịch cả nhóm lệnh chứa thao tác đó thành mã máy x86_64 để CPU thật chạy. QEMU có thể dùng lại đoạn mã đã dịch khi chương trình lặp qua các điểm ảnh.</p>
+      <p><strong>Biên dịch và giả lập là hai bước khác nhau.</strong> Trình biên dịch tạo tệp thực thi ARM64 từ mã nguồn C++. Trong máy ảo, Ubuntu nạp tệp này cùng OpenCV và ONNX Runtime bản ARM64. QEMU đảm nhiệm việc dịch lệnh khi chạy. Tệp ONNX chứa mô hình mà ONNX Runtime đọc để suy luận.</p>
+    </details>
+    <details>
+      <summary>Nhóm kiểm tra kết quả trên máy ảo bằng cách nào?</summary>
+      <p>Nhóm chạy hai bản C++ trên cùng 30 khung hình với mô hình ONNX FP32, rồi đối chiếu kết quả ở từng bước. Đây là phép kiểm tra chức năng đã thực hiện trước các lượt tinh chỉnh mới.</p>
+      <figure class="vm">
+        <table aria-label="Đối chiếu hai bản C++ trên 30 khung hình">
+          <thead><tr><th scope="col">Số lượng</th><th scope="col">x86_64</th><th scope="col">ARM64<br>QEMU</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Lượt phát hiện</th><td>263</td><td>262</td></tr>
+            <tr><th scope="row">Mã theo dõi</th><td>12</td><td>12</td></tr>
+            <tr><th scope="row">Mã nghi sai làn</th><td>2</td><td>2</td></tr>
+            <tr><th scope="row">Lượt cần xem lại</th><td>40</td><td>40</td></tr>
+            <tr><th scope="row">Clip đã xuất</th><td>2</td><td>2</td></tr>
+          </tbody>
+        </table>
+        <figcaption>Một xe xuất hiện qua nhiều khung hình có thể tạo nhiều lượt phát hiện nhưng vẫn giữ cùng mã theo dõi.</figcaption>
+      </figure>
+      <p>Hai bản lệch một lượt phát hiện. Muốn tìm nguyên nhân, cần đối chiếu từng khung bao, nhãn và điểm tin cậy trước và sau khi lọc. Các tổng số trùng nhau ở bước sau chưa chứng minh mọi dự đoán giống nhau hoặc mọi cảnh báo đều đúng.</p>
+    </details>
+    <details>
+      <summary>Cùng bốn nhân Cortex-A76 và 4 GB RAM, vì sao FPS vẫn khác bo thật?</summary>
+      <p>QEMU dùng kiểu máy ARM tổng quát <code>virt</code>. Bốn CPU ảo là bốn bộ xử lý mà Ubuntu nhìn thấy. Thời gian chạy phụ thuộc CPU máy chủ, chi phí dịch lệnh và cách hệ điều hành chia thời gian cho các tác vụ. Dung lượng RAM bằng nhau cũng chưa cho biết tốc độ truy cập bộ nhớ.</p>
+      <p><strong>Trên Raspberry Pi 5 thật:</strong> kiểm tra camera CSI, chân vào ra GPIO và phần cứng đồ họa nếu sử dụng. Chạy lại cùng tệp với cùng mô hình, ROI và số luồng để đo FPS. Sau đó thử camera trực tiếp, theo dõi độ trễ, số khung bị bỏ, nhiệt độ và điện năng khi chạy lâu.</p>
     </details>
   </section>
   <section id="phan-bien">
@@ -626,6 +704,7 @@
       search.value = '';
       topic.value = link.hash.slice(1);
       filter();
+      if (topic.value === 'gia-lap') document.querySelector('#gia-lap details').open = true;
     });
   }
   for (const card of cards) card.addEventListener('toggle', updateButton);

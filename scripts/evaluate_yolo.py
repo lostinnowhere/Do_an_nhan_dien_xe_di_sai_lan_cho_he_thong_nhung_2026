@@ -152,6 +152,7 @@ def _operating_metrics(
     iou_match: float = 0.5,
     nms_iou: float = 0.7,
     square: bool = False,
+    augment: bool = False,
 ) -> dict:
     """Tỷ lệ đúng/tỷ lệ phát hiện/F1 toàn tập tại đúng ngưỡng tin cậy vận hành, ghép tham lam theo IoU ≥ iou_match."""
     from collections import Counter, defaultdict
@@ -187,7 +188,7 @@ def _operating_metrics(
     per_image = []
     for result in model.predict(
         source=str(images_dir), imgsz=imgsz, conf=conf, iou=nms_iou, rect=not square,
-        device=device, stream=True, verbose=False,
+        device=device, stream=True, verbose=False, augment=augment,
     ):
         stem = Path(result.path).stem
         gt_for_image = gt.pop(stem)
@@ -265,6 +266,55 @@ def count_from_matches(metrics: dict) -> dict:
             "accuracy": round(1 - mape, 4), "per_class": classes}
 
 
+def average_predictions(model, paths, six_views=False):
+    """Average aligned YOLO11 outputs, optionally pooling three sizes and their mirrors before NMS."""
+    import torch
+    import torch.nn.functional as F
+    from ultralytics import YOLO
+
+    members = []
+    for path in paths:
+        other = YOLO(str(path), task="detect")
+        if other.names != model.names or other.model.stride.tolist() != model.model.stride.tolist():
+            raise ValueError("Các mô hình phải có cùng thứ tự lớp và stride")
+        members.append(other.model.eval().fuse(verbose=False))
+
+    def average(x, first, augment):
+        if not members:
+            return first.clone()
+        total = first.clone()
+        for member in members:
+            param = next(member.parameters())
+            if param.device != x.device or param.dtype != x.dtype:
+                member.to(x)
+            pred = member(x, augment=augment)[0]
+            if pred.shape != total.shape:
+                raise ValueError("Kích thước đầu ra không khớp")
+            total.add_(pred)
+        return total.div_(len(members) + 1)
+
+    def combine(module, args, kwargs, output):
+        x = args[0]
+        views = [average(x, output[0], kwargs.get("augment", False))]
+        if six_views:
+            width = x.shape[-1]
+            for size in (width, width - 128, width - 256):
+                scaled = x if size == width else F.interpolate(x, size=(size, size), mode="bilinear", align_corners=False)
+                for mirror in (False, True):
+                    if size == width and not mirror:
+                        continue
+                    image = scaled.flip(3) if mirror else scaled
+                    # Call forward directly so this hook does not recursively run on each view.
+                    pred = average(image, module.forward(image)[0], False)
+                    pred[:, :4] *= width / size
+                    if mirror:
+                        pred[:, 0] = width - pred[:, 0]
+                    views.append(pred)
+        return (torch.cat(views, dim=2) if six_views else views[0], *output[1:])
+
+    model.model.register_forward_hook(combine, with_kwargs=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Đánh giá YOLO trên tập kiểm thử/xác thực")
     parser.add_argument("--weights", type=Path, required=True)
@@ -283,8 +333,17 @@ def main() -> int:
     parser.add_argument("--op-metrics", action="store_true",
                         help="thêm tỷ lệ đúng/tỷ lệ phát hiện/F1 toàn tập tại đúng ngưỡng --count-conf, ghép theo IoU 0,5")
     parser.add_argument("--square", action="store_true", help="Dùng cùng đầu vào vuông cho PyTorch và ONNX")
+    parser.add_argument("--tta", action="store_true", help="Suy luận đa tỷ lệ và lật ảnh với YOLO11 PyTorch")
+    parser.add_argument("--average-with", type=Path, nargs="+", help="Các trọng số YOLO11n cùng lưới để lấy trung bình dự đoán")
+    parser.add_argument("--six-views", action="store_true", help="Ba cỡ ảnh vuông cách nhau 128 pixel, mỗi cỡ thêm bản lật ngang")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.tta and args.weights.suffix != ".pt":
+        parser.error("--tta cần trọng số PyTorch")
+    if args.six_views and (args.tta or not args.square or args.imgsz < 320 or args.imgsz % 32 or args.weights.suffix != ".pt"):
+        parser.error("--six-views cần .pt, --square, imgsz ≥ 320 chia hết cho 32 và tắt --tta")
+    if args.average_with and any(p.suffix != ".pt" or not p.is_file() for p in [args.weights, *args.average_with]):
+        parser.error("--average-with cần các tệp trọng số PyTorch")
 
     import torch
     from ultralytics import YOLO
@@ -293,6 +352,8 @@ def main() -> int:
         raise SystemExit(f"Không tìm thấy tệp trọng số: {args.weights}")
     device = args.device or ("0" if torch.cuda.is_available() else "cpu")
     model = YOLO(str(args.weights), task="detect")
+    if args.average_with or args.six_views:
+        average_predictions(model, args.average_with or [], args.six_views)
     metrics = model.val(
         data=str(args.data),
         split=args.split,
@@ -301,6 +362,7 @@ def main() -> int:
         workers=args.workers,
         conf=args.conf,
         iou=args.iou,
+        augment=args.tta,
         device=device,
         verbose=False,
         plots=False,
@@ -308,18 +370,24 @@ def main() -> int:
     )
     payload = _metrics_payload(args.weights, metrics, args.split, args.conf, args.imgsz, device)
     payload.update(path=str(args.weights), sha256=hashlib.sha256(args.weights.read_bytes()).hexdigest(),
-                   bytes=args.weights.stat().st_size, nms_iou=args.iou, square=args.square)
-    if args.op_metrics:
+                   bytes=args.weights.stat().st_size, nms_iou=args.iou, square=args.square, tta=args.tta, batch=args.batch)
+    if args.average_with:
+        payload["average_with"] = [
+            {"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in args.average_with
+        ]
+    if args.six_views:
+        payload["six_views"] = [args.imgsz, args.imgsz - 128, args.imgsz - 256]
+    if args.op_metrics or ((args.tta or args.average_with or args.six_views) and args.count_mape):
         payload["op_metrics"] = _operating_metrics(
             model, args.data, args.split, args.imgsz, args.count_conf, device,
-            nms_iou=args.iou, square=args.square,
+            nms_iou=args.iou, square=args.square, augment=args.tta,
         )
         backend = model.predictor.model.backend
         if hasattr(backend, "session"):
             payload["providers"] = backend.session.get_providers()
             payload["tensor"] = backend.session.get_inputs()[0].shape
     if args.count_mape:
-        payload["count_mape"] = count_from_matches(payload["op_metrics"]) if args.op_metrics else _count_mape(
+        payload["count_mape"] = count_from_matches(payload["op_metrics"]) if "op_metrics" in payload else _count_mape(
             model, args.data, args.split, args.imgsz, args.count_conf, device
         )
     args.output.parent.mkdir(parents=True, exist_ok=True)

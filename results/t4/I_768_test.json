@@ -1,0 +1,57 @@
+{
+  "weights": "best.pt",
+  "split": "test",
+  "imgsz": 768,
+  "conf": 0.001,
+  "device": "0",
+  "precision": 0.5808,
+  "recall": 0.5666,
+  "f1": 0.5736,
+  "mAP50": 0.5665,
+  "mAP50-95": 0.3784,
+  "per_class": {
+    "bicycle": {
+      "mAP50-95": 0.4873,
+      "precision": 0.6164,
+      "recall": 0.717,
+      "mAP50": 0.7158
+    },
+    "bus": {
+      "mAP50-95": 0.4811,
+      "precision": 0.6877,
+      "recall": 0.8155,
+      "mAP50": 0.7234
+    },
+    "car": {
+      "mAP50-95": 0.6217,
+      "precision": 0.7973,
+      "recall": 0.8238,
+      "mAP50": 0.8383
+    },
+    "motorbike": {
+      "mAP50-95": 0.4911,
+      "precision": 0.6771,
+      "recall": 0.7309,
+      "mAP50": 0.7307
+    },
+    "truck": {
+      "mAP50-95": 0.065,
+      "precision": 0.3859,
+      "recall": 0.1607,
+      "mAP50": 0.1835
+    },
+    "van": {
+      "mAP50-95": 0.124,
+      "precision": 0.3203,
+      "recall": 0.1515,
+      "mAP50": 0.2073
+    }
+  },
+  "path": "runs/t3/I/weights/best.pt",
+  "sha256": "46ba3964d7c2eb153b81b11d52b3a68c3ae287dc616daef31118185979504ddc",
+  "bytes": 5502810,
+  "nms_iou": 0.6,
+  "square": true,
+  "tta": false,
+  "batch": 8
+}
