@@ -74,6 +74,9 @@
   .chapters a { display:inline-flex; align-items:center; min-height:44px }
   .chapters + .tools { margin-top:.6rem }
   .source { font-size:.9rem; color:#475569; border-left:3px solid var(--green); padding-left:.8rem; margin-bottom:1rem }
+  .glossary { display:grid; grid-template-columns:minmax(9rem,15rem) 1fr; gap:.55rem 1rem; margin:0; padding:0 1.3rem 1.1rem 3.35rem }
+  .glossary dt { color:var(--green); font-weight:700; overflow-wrap:anywhere }
+  .glossary dd { margin:0; max-width:78ch; overflow-wrap:anywhere }
   code { background:var(--pale); padding:0 .2em }
   @media(max-width:800px) {
     .intro,.numbers { grid-template-columns:1fr }
@@ -88,6 +91,8 @@
     .tools { gap:.5rem }
     summary { padding:.9rem; gap:.6rem }
     details p { padding:0 .9rem 1rem }
+    .glossary { grid-template-columns:1fr; gap:.15rem; padding:0 .9rem 1rem }
+    .glossary dd { margin-bottom:.55rem }
     .example { margin:0 .6rem 1rem }
     .chapters { display:grid; grid-template-columns:1fr 1fr; gap:.25rem .75rem }
     .chapters strong { grid-column:1/-1 }
@@ -105,6 +110,9 @@
     details[open] { box-shadow:none }
     summary { padding:.45rem }
     details p { padding:0 .5rem .5rem; max-width:none }
+    #thuat-ngu details { break-inside:auto }
+    .glossary { padding:0 .5rem .5rem; gap:.35rem .8rem }
+    .glossary dd { max-width:none }
   }
 </style>
 </head>
@@ -178,6 +186,7 @@
     <a href="#chuong-4">Ch. 4 · Học sâu</a>
     <a href="#chuong-6">Ch. 6 · Dữ liệu IoT</a>
     <a href="#gia-lap">Giả lập phần cứng · QEMU</a>
+    <a href="#thuat-ngu">Thuật ngữ · F1, mAP, MAPE…</a>
   </nav>
   <div class="tools" hidden>
     <label>Tìm câu hỏi hoặc câu trả lời
@@ -646,6 +655,219 @@
       <summary>Xử lý từng khung, xử lý theo nhóm và xét theo thời gian khác nhau thế nào?</summary>
       <p><strong>Atomic:</strong> xử lý từng phần tử, ví dụ chạy mô hình với một khung mỗi lượt. <strong>Micro batching:</strong> gom một nhóm nhỏ để xử lý chung, có thể tăng thông lượng nhưng phải đợi đủ nhóm. <strong>Windowing:</strong> xét các quan sát trong một khoảng thời gian, ví dụ đếm số cảnh báo trong mỗi phút.</p>
       <p>Web theo dõi từng xe qua nhiều khung và duy trì trạng thái của chuỗi liên tục. Mốc 0,4 giây là điều kiện tối thiểu của chuỗi, không phải độ dài một cửa sổ cố định. Bộ đệm video nén 4 giây phục vụ việc đọc luồng khi mạng gián đoạn.</p>
+    </details>
+  </section>
+  <section id="thuat-ngu">
+    <h2>Thuật ngữ</h2>
+    <p class="guide">Tra cứu nhanh các chỉ số, khái niệm học máy, video, theo dõi xe và hệ thống nhúng được dùng trong đồ án. Có thể gõ từ cần tìm vào ô tìm kiếm phía trên.</p>
+    <details>
+      <summary>Chỉ số đánh giá mô hình (F1, Precision, Recall, IoU, mAP, MAPE…)</summary>
+      <dl class="glossary">
+        <dt>Nhãn chuẩn (ground truth)</dt>
+        <dd>Khung bao và loại xe do người gán, dùng làm đáp án để chấm dự đoán. Tập kiểm thử của đồ án có 810 ảnh và 2.276 khung bao chuẩn.</dd>
+        <dt>TP / FP / FN / TN</dt>
+        <dd><strong>TP</strong> (true positive): báo có xe, đúng loại và khớp nhãn chuẩn. <strong>FP</strong> (false positive): báo nhầm xe hoặc sai loại. <strong>FN</strong> (false negative): bỏ sót xe có thật. <strong>TN</strong> (true negative): không có xe và hệ thống không báo; chỉ số này ít dùng khi chấm phát hiện vì phần lớn ảnh là nền.</dd>
+        <dt>Precision (P)</dt>
+        <dd>Trong các dự đoán được báo, tỷ lệ đúng là TP / (TP + FP). Precision thấp nghĩa là báo nhầm nhiều.</dd>
+        <dt>Recall (R)</dt>
+        <dd>Trong các xe thật, tỷ lệ tìm được là TP / (TP + FN). Recall thấp nghĩa là bỏ sót nhiều; đôi khi còn gọi là độ phủ.</dd>
+        <dt>F1</dt>
+        <dd>Trung bình điều hòa của Precision và Recall: <code>F1 = 2 × P × R / (P + R) = 2 × TP / (2 × TP + FP + FN)</code>. F1 cao khi cả báo đúng lẫn tìm đủ đều tốt. Số báo cáo chính của lần 1 là F1 = 0,7282 tại ngưỡng tin cậy 0,25 và IoU ghép nhãn 0,50.</dd>
+        <dt>Micro / Macro</dt>
+        <dd><strong>Micro</strong> cộng TP, FP, FN trên tất cả loại xe rồi tính một lần, nên loại có nhiều mẫu ảnh hưởng nhiều hơn; cho ra F1 = 0,7282. <strong>Macro</strong> tính chỉ số cho từng loại rồi lấy trung bình đều nhau; cho ra F1 = 0,5578. Hai số này không phải mức cải thiện của nhau.</dd>
+        <dt>IoU (Intersection over Union)</dt>
+        <dd>Diện tích phần giao chia cho diện tích phần hợp của hai khung bao. Hai khung trùng hệt có IoU = 1; phần giao 60 trên phần hợp 100 có IoU = 0,60. Trong đánh giá phát hiện, khung dự đoán được ghép với nhãn cùng loại khi IoU đạt ngưỡng, thường là 0,50. Khi gán làn, phần mềm kiểm tra điểm nằm trong đa giác chứ không dùng IoU.</dd>
+        <dt>AP (Average Precision)</dt>
+        <dd>Diện tích hoặc giá trị tóm tắt đường cong Precision–Recall của một loại xe khi thay đổi ngưỡng tin cậy. AP cao cho thấy mô hình vừa báo đúng vừa tìm đủ ở nhiều mức ngưỡng.</dd>
+        <dt>mAP50</dt>
+        <dd>Trung bình AP của các loại xe khi chỉ xét ngưỡng IoU 0,50. Đây là chỉ số dễ đạt hơn vì chỉ cần khung bao trùng tương đối.</dd>
+        <dt>mAP50–95 (mAP50-95)</dt>
+        <dd>Trung bình AP qua 10 ngưỡng IoU từ 0,50 đến 0,95, bước 0,05, rồi lấy trung bình các loại xe. Chỉ số này đòi hỏi định vị sát hơn nên thấp hơn mAP50.</dd>
+        <dt>Điểm tin cậy (confidence)</dt>
+        <dd>Điểm mô hình gán cho mỗi dự đoán, dùng để lọc ở ngưỡng tin cậy. Ví dụ web mặc định 0,20 còn phép đo chính dùng 0,25. Điểm này không phải xác suất xe vi phạm.</dd>
+        <dt>NMS (Non-Maximum Suppression)</dt>
+        <dd>Lọc các khung dự đoán cùng loại chồng lên nhau quá ngưỡng IoU, giữ khung có điểm tin cậy cao nhất để tránh đếm trùng. NMS chạy trên video; bước ghép với nhãn chuẩn chỉ có khi đánh giá trên ảnh đã gán nhãn.</dd>
+        <dt>MAPE</dt>
+        <dd>Sai số phần trăm tuyệt đối trung bình khi đếm. Với mỗi loại xe, lấy <code>|số dự đoán − số nhãn| / số nhãn</code> rồi lấy trung bình các loại. MAPE càng thấp càng tốt. Đây là sai số đếm khung bao trên ảnh, không phải số xe riêng biệt trong video. Ví dụ 0 dự đoán trên 56 nhãn xe tải cho sai số loại đó là 100%.</dd>
+        <dt>test_pt / test_op25</dt>
+        <dd>Tên hai bản ghi kết quả trong nhật ký đồ án. <code>test_pt</code> là phép chấm bằng PyTorch, dùng cho số F1 macro 0,5578; <code>test_op25</code> là phép chấm ở ngưỡng tin cậy 0,25 và IoU 0,50, dùng cho số F1 micro 0,7282.</dd>
+        <dt>Tăng tuyệt đối / tăng tương đối</dt>
+        <dd>Tăng tuyệt đối là hiệu hai giá trị; tăng tương đối là hiệu chia cho mốc ban đầu. mAP50–95 từ 0,3640 lên 0,3779 tăng tuyệt đối 0,0139, tức tăng tương đối 0,0139 / 0,3640 ≈ 3,8%.</dd>
+        <dt>Chỉ số cấp sự kiện (đề xuất)</dt>
+        <dd>Tỷ lệ cảnh báo đúng, tỷ lệ phát hiện sự kiện và số báo nhầm mỗi giờ là các chỉ số cần cho bài toán sai làn. Hiện đồ án chưa có bộ nhãn sự kiện đầy đủ nên chưa đo các chỉ số này; 19/27 là số vị trí khớp mẫu, không phải độ chính xác vi phạm.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Học máy, học sâu và huấn luyện</summary>
+      <dl class="glossary">
+        <dt>AI / ML / DL</dt>
+        <dd><strong>AI</strong> (trí tuệ nhân tạo) là lĩnh vực rộng; <strong>ML</strong> (học máy) là nhánh học từ dữ liệu; <strong>DL</strong> (học sâu) là nhánh học máy dùng mạng nơ-ron nhiều lớp.</dd>
+        <dt>CNN (mạng nơ-ron tích chập)</dt>
+        <dd>Mạng dùng các lớp tích chập để trích xuất đặc trưng ảnh như cạnh, hình dạng và bộ phận xe, rồi kết hợp thành đặc trưng phức tạp hơn.</dd>
+        <dt>YOLO / YOLO11n</dt>
+        <dd>YOLO (You Only Look Once) là họ mô hình phát hiện vật thể cho khung bao và loại xe trong một lượt chạy mạng cho mỗi ảnh. Hậu tố <code>n</code> là bản nano nhỏ gọn; YOLO11n là mô hình ứng dụng web dùng.</dd>
+        <dt>Lớp (class)</dt>
+        <dd>Một loại đối tượng mô hình dự đoán. Mô hình web có sáu lớp: <code>bicycle</code> (xe đạp), <code>bus</code> (xe buýt), <code>car</code> (ô tô), <code>motorbike</code> (xe máy), <code>truck</code> (xe tải) và <code>van</code> (xe van).</dd>
+        <dt>Bộ dữ liệu (dataset)</dt>
+        <dd>Tập ảnh có nhãn dùng để học và đánh giá. Đồ án bỏ loại xe ba bánh và 56 ảnh chỉ chứa loại đó, còn 7.517 ảnh huấn luyện, 1.057 ảnh xác thực và 810 ảnh kiểm thử.</dd>
+        <dt>Trọng số (weights) / bias</dt>
+        <dd><strong>Trọng số</strong> là các hệ số mạng học được; <strong>bias</strong> là hệ số cộng thêm trong mỗi nơ-ron. Cả hai được cập nhật trong huấn luyện và cố định khi suy luận.</dd>
+        <dt>Tensor</dt>
+        <dd>Mảng số nhiều chiều. Ảnh đầu vào ONNX có tensor dạng <code>[1, 3, 384, 320]</code>: một ảnh, ba kênh màu, cao 384 và rộng 320.</dd>
+        <dt>Bản đồ đặc trưng (feature map)</dt>
+        <dd>Đầu ra của lớp tích chập hoặc pooling, lưu mức phản hồi của các mẫu đặc trưng tại từng vị trí trong ảnh.</dd>
+        <dt>Tích chập / kernel / tương quan chéo</dt>
+        <dd><strong>Kernel</strong> (bộ lọc) là ma trận nhỏ trượt trên ảnh để tính phản hồi. <strong>Tương quan chéo</strong> nhân và cộng các phần tử tương ứng; trong học sâu, thao tác này thường được gọi là tích chập vì kernel được học từ dữ liệu.</dd>
+        <dt>Stride / padding</dt>
+        <dd><strong>Stride</strong> là bước dịch của kernel; bước lớn làm bản đồ đặc trưng nhỏ hơn. <strong>Padding</strong> là thêm giá trị quanh biên ma trận hoặc thêm viền ảnh; không nhầm với mở rộng ROI 5% là lấy thêm nội dung thật của ảnh.</dd>
+        <dt>Pooling / max pooling / average pooling</dt>
+        <dd>Pooling tổng hợp một vùng của bản đồ đặc trưng. Max pooling lấy giá trị lớn nhất, average pooling lấy trung bình; cả hai thường làm giảm kích thước không gian.</dd>
+        <dt>Hàm kích hoạt / ReLU</dt>
+        <dd>Hàm phi tuyến biến đổi tổng có trọng số của nơ-ron. ReLU trả về 0 nếu giá trị âm và giữ nguyên giá trị nếu dương, giúp mạng học quan hệ phi tuyến.</dd>
+        <dt>Hàm mất mát (loss)</dt>
+        <dd>Đại lượng đo mức sai lệch giữa dự đoán và nhãn trong huấn luyện, ví dụ sai khung bao hoặc sai loại xe. Huấn luyện tìm cách giảm loss.</dd>
+        <dt>Lan truyền ngược / gradient descent / bộ tối ưu</dt>
+        <dd><strong>Lan truyền ngược</strong> tính gradient của loss theo từng trọng số. <strong>Gradient descent</strong> dùng gradient để cập nhật trọng số theo hướng giảm loss. <strong>Bộ tối ưu</strong> là thuật toán cụ thể thực hiện cập nhật, ví dụ MuSGD trong nhật ký lần 1.</dd>
+        <dt>Tốc độ học (learning rate)</dt>
+        <dd>Hệ số quyết định mỗi bước cập nhật trọng số lớn hay nhỏ. Quá cao dễ dao động, quá thấp học chậm; đây là tham số huấn luyện, không phải FPS.</dd>
+        <dt>Epoch / batch</dt>
+        <dd><strong>Epoch</strong> là một lượt đi qua toàn bộ tập huấn luyện; <strong>batch</strong> là nhóm ảnh xử lý cùng lúc. Ví dụ 7.517 ảnh, batch 16 cho 469 lô đầy và một lô 13 ảnh.</dd>
+        <dt>Gán nhãn (annotation / labeling)</dt>
+        <dd>Người vẽ khung bao và ghi loại xe cho từng đối tượng trong ảnh. Chất lượng nhãn ảnh hưởng trực tiếp đến cả việc học lẫn việc chấm điểm.</dd>
+        <dt>Tập huấn luyện / xác thực / kiểm thử</dt>
+        <dd><strong>Huấn luyện</strong> để mô hình học; <strong>xác thực</strong> để so sánh và chọn phương án; <strong>kiểm thử</strong> để báo cáo sau khi chọn. Nhìn điểm kiểm thử rồi sửa mô hình nhiều lần dễ làm kết quả lạc quan hơn thực tế.</dd>
+        <dt>Quá khớp (overfitting)</dt>
+        <dd>Mô hình học quá sát dữ liệu huấn luyện nên loss huấn luyện giảm nhưng kết quả trên dữ liệu mới xấu đi. Cần kiểm tra trên tập xác thực hoặc kiểm thử độc lập.</dd>
+        <dt>Học có giám sát / không giám sát / bán giám sát / tăng cường</dt>
+        <dd><strong>Có giám sát</strong> dùng ảnh có nhãn như đồ án này. <strong>Không giám sát</strong> tìm cấu trúc trong dữ liệu không nhãn. <strong>Bán giám sát</strong> kết hợp cả hai. <strong>Học tăng cường</strong> học từ phản hồi của môi trường.</dd>
+        <dt>Phân loại / hồi quy khung bao</dt>
+        <dd><strong>Phân loại</strong> trả lời xe thuộc loại nào; <strong>hồi quy khung bao</strong> ước lượng vị trí và kích thước khung bao. YOLO làm cả hai cho từng ảnh.</dd>
+        <dt>Học chuyển giao / tinh chỉnh (fine-tuning)</dt>
+        <dd><strong>Học chuyển giao</strong> tận dụng trọng số đã học trên bộ dữ liệu khác, ví dụ COCO, để khởi đầu tác vụ mới. <strong>Tinh chỉnh</strong> là tiếp tục cập nhật trọng số trên dữ liệu đích.</dd>
+        <dt>Lần 1 / lần 2 (trong đồ án)</dt>
+        <dd>Lần 1 học tiếp 100 vòng trên 7.517 ảnh huấn luyện và được chọn làm mô hình chính. Lần 2 học tiếp 50 vòng trên 8.574 ảnh, gồm cả tập xác thực, nên không còn phép so sánh độc lập trên tập đó.</dd>
+        <dt>Suy luận (inference)</dt>
+        <dd>Dùng mô hình đã học để dự đoán trên ảnh mới. Chạy video không làm mô hình tự cập nhật thêm trọng số.</dd>
+        <dt>COCO</dt>
+        <dd>Bộ dữ liệu ảnh lớn thường dùng để học trước; trọng số ban đầu của YOLO11n đã được học trên COCO.</dd>
+        <dt>PyTorch / ONNX / FP32 / ONNX Runtime</dt>
+        <dd><strong>PyTorch</strong> là thư viện học sâu dùng để huấn luyện. <strong>ONNX</strong> là định dạng trao đổi mô hình; <strong>FP32</strong> là số thực dấu phẩy động 32 bit. <strong>ONNX Runtime</strong> là bộ chạy tệp ONNX, được dùng trong bản C++.</dd>
+        <dt>MuSGD</dt>
+        <dd>Tên bộ tối ưu ghi trong nhật ký huấn luyện lần 1 của đồ án; nó điều chỉnh trọng số dựa trên gradient và thông tin tích lũy.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Ảnh, video và hình học</summary>
+      <dl class="glossary">
+        <dt>Khung hình (frame) / pixel / độ phân giải</dt>
+        <dd><strong>Khung hình</strong> là một ảnh trong video; <strong>pixel</strong> là một điểm ảnh. Độ phân giải cho biết số pixel theo chiều rộng × cao, ví dụ 640 × 360 có 230.400 pixel.</dd>
+        <dt>RGB / BGR / ảnh xám / ảnh nhị phân</dt>
+        <dd><strong>RGB</strong> lưu ba kênh đỏ, xanh lá, xanh dương; <strong>BGR</strong> là thứ tự ba kênh OpenCV dùng khi đọc ảnh, cần đổi sang RGB cho mô hình. <strong>Ảnh xám</strong> có một giá trị mức xám mỗi pixel; <strong>ảnh nhị phân</strong> chỉ có hai mức, thường 0 và 255.</dd>
+        <dt>Khung bao (bounding box) / x1, y1, x2, y2</dt>
+        <dd>Hình chữ nhật bao đối tượng, xác định bởi góc trên trái (x1, y1) và góc dưới phải (x2, y2). Gốc tọa độ ở góc trên bên trái ảnh: x tăng sang phải, y tăng xuống dưới.</dd>
+        <dt>Điểm đại diện (trung điểm cạnh đáy)</dt>
+        <dd>Điểm <code>((x1 + x2) / 2, y2)</code> ở giữa cạnh dưới khung bao, gần vị trí bánh xe tiếp xúc mặt đường hơn tâm khung. Phần mềm dùng điểm này để gán xe vào đa giác làn.</dd>
+        <dt>ROI (Region of Interest)</dt>
+        <dd>Vùng ảnh cần xử lý. Khi bật cắt ROI, hệ thống lấy hình chữ nhật bao hai làn và mở rộng thêm 5% mỗi phía trong giới hạn ảnh gốc. Xe nằm trong hình chữ nhật ROI vẫn có thể ở ngoài hai đa giác làn.</dd>
+        <dt>Đa giác làn (lane polygon)</dt>
+        <dd>Vùng đa giác do người dùng vẽ cho từng làn. Điểm đại diện nằm trong đa giác nào thì xe được gán làn đó; nằm ngoài cả hai đa giác nhận nhãn <code>unknown</code>.</dd>
+        <dt>Lọc ngoài ROI</dt>
+        <dd>Bước loại các dự đoán có điểm đại diện nằm ngoài cả hai đa giác làn trước khi đưa vào theo dõi, xét luật, xuất CSV hay hiển thị. Vì vậy không còn đối tượng ngoài vùng hai làn trong kết quả.</dd>
+        <dt>Letterbox</dt>
+        <dd>Giữ tỷ lệ ảnh khi đổi kích thước bằng cùng hệ số cho hai chiều, rồi thêm viền để vừa kích thước đầu vào mô hình. Sau suy luận phải loại hệ số co giãn và viền khi đổi tọa độ về ảnh gốc.</dd>
+        <dt>Tỷ lệ (scaling) / tịnh tiến (translation)</dt>
+        <dd><strong>Tỷ lệ</strong> nhân tọa độ với hệ số co giãn; <strong>tịnh tiến</strong> cộng độ lệch gốc. Khi đưa kết quả từ ảnh cắt ROI về ảnh gốc, cần trừ viền, chia hệ số rồi cộng tọa độ gốc của ROI.</dd>
+        <dt>MP4 / H.264 / HLS</dt>
+        <dd><strong>MP4</strong> là định dạng tệp chứa video và âm thanh; <strong>H.264</strong> là chuẩn nén video; <strong>HLS</strong> là cách truyền luồng qua danh sách phát và các đoạn dữ liệu ngắn.</dd>
+        <dt>PTS (Presentation Timestamp)</dt>
+        <dd>Mốc thời gian cho biết khi nào khung hình cần hiển thị trên dòng thời gian video. Web dùng thời gian video (media time) này để xét thời lượng xe ở sai làn thay vì đếm khung hình đơn thuần.</dd>
+        <dt>Giải mã (decode) / PyAV</dt>
+        <dd><strong>Giải mã</strong> chuyển dữ liệu video nén thành ảnh để xử lý. <strong>PyAV</strong> là thư viện Python đồ án dùng để đọc luồng YouTube/HLS và lấy từng khung hình cùng mốc thời gian.</dd>
+        <dt>FPS nguồn / FPS xử lý</dt>
+        <dd><strong>FPS</strong> (frames per second) là số khung hình mỗi giây. FPS nguồn là nhịp camera hoặc video phát ra; FPS xử lý là tốc độ hệ thống phân tích thực tế. Với luồng trực tiếp, tốc độ trung bình lâu dài không vượt FPS nguồn.</dd>
+        <dt>Độ trễ (latency) / bỏ khung (dropped frame)</dt>
+        <dd><strong>Độ trễ</strong> là thời gian từ lúc sự việc xảy ra đến khi người dùng thấy kết quả. Khi máy xử lý chậm hơn nguồn, khung hình có thể bị bỏ hoặc tồn trong bộ đệm, làm tăng độ trễ hoặc thiếu dữ liệu.</dd>
+        <dt>Bộ đệm (buffer)</dt>
+        <dd>Vùng nhớ tạm giữ dữ liệu trước khi xử lý hoặc ghi ra. Đồ án có bộ đệm video nén khoảng 4 giây, hàng đợi ảnh đã giải mã và bộ đệm ảnh trong RAM để xuất clip.</dd>
+        <dt>360p / 720p / 1080p</dt>
+        <dd>Cách gọi độ phân giải theo số dòng quét ngang: 360p thường là 640 × 360, 720p là 1280 × 720, 1080p là 1920 × 1080. Ngưỡng dịch chuyển tối thiểu của luồng trực tiếp tăng theo chiều cao ảnh.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Theo dõi, quy tắc sai làn và kết quả</summary>
+      <dl class="glossary">
+        <dt>Theo dõi (tracking) / quỹ đạo (track)</dt>
+        <dd>Theo dõi nối các lần phát hiện cùng một xe qua nhiều khung hình thành một quỹ đạo. Mỗi quỹ đạo có mã theo dõi tạm thời và thông tin loại xe, làn, vị trí theo thời gian.</dd>
+        <dt>ByteTrack</dt>
+        <dd>Thuật toán theo dõi nhiều đối tượng dùng cả các phát hiện có độ tin cậy thấp để duy trì quỹ đạo khi xe bị che khuất một phần, thay vì chỉ dùng các khung có điểm cao.</dd>
+        <dt>Track ID / đổi mã (ID switch)</dt>
+        <dd><strong>Track ID</strong> là mã tạm của một quỹ đạo, chỉ có ý nghĩa trong một lần chạy. <strong>Đổi mã</strong> xảy ra khi xe bị mất dấu rồi xuất hiện lại và được gán mã mới, làm tách một hành trình thành nhiều chuỗi.</dd>
+        <dt>Bộ lọc Kalman</dt>
+        <dd>Dùng vị trí và vận tốc trước đó để dự đoán khung bao ở khung tiếp theo, rồi cập nhật dự đoán khi có quan sát mới. Giúp ghép ổn định hơn khi hai xe ở gần nhau.</dd>
+        <dt>Thuật toán Hungarian</dt>
+        <dd>Tìm cách ghép các quỹ đạo với các khung bao sao cho tổng chi phí ghép nhỏ nhất, mỗi khung bao chỉ gán cho tối đa một quỹ đạo trong một lượt.</dd>
+        <dt>Mất dấu / khoảng trống (gap)</dt>
+        <dd>Khoảng thời gian hoặc số khung hình xe không được phát hiện. Với bản ghi, thiếu khung hình sẽ tách chuỗi; với luồng trực tiếp, khoảng cách quá 0,5 giây hoặc thời gian không tăng cũng kết thúc chuỗi.</dd>
+        <dt>Chuỗi liên tiếp / hướng đi lên</dt>
+        <dd>Các quan sát của cùng mã, cùng loại xe, cùng làn và đủ điều kiện liên tiếp nhau. <strong>Đi lên</strong> nghĩa là tung độ y giảm dần từ đầu đến cuối chuỗi, tức xe dịch chuyển ngược chiều trục y của ảnh.</dd>
+        <dt>Thời gian video (media time)</dt>
+        <dd>Thời điểm của khung hình trên dòng thời gian của nguồn, lấy từ PTS. Luồng trực tiếp dùng đại lượng này để xét thời lượng thay vì giả định mỗi khung cách nhau cố định.</dd>
+        <dt>Ngưỡng 10 khung / 0,4 giây / 20–40 pixel</dt>
+        <dd>Với tệp ghi, mặc định cần 10 khung liên tiếp và dịch chuyển lên hơn 20 pixel. Với luồng trực tiếp, cần ít nhất 10 / 25 = 0,4 giây, ít nhất ba lần quan sát và dịch chuyển hơn 20 pixel ở 360p hoặc 40 pixel ở 720p. Đây là ngưỡng kỹ thuật để lọc dao động ngắn, chưa được tối ưu trên bộ nhãn sự kiện.</dd>
+        <dt>Vi phạm / nghi vấn / confirmed_violation</dt>
+        <dd>Hệ thống chỉ đánh dấu một chuỗi là nghi vấn khi chuỗi đạt đủ các điều kiện phần mềm. <code>confirmed_violation</code> là cờ xác nhận theo quy tắc đó, không phải kết luận pháp lý hay xác minh của con người.</dd>
+        <dt>incomplete</dt>
+        <dd>Cờ cảnh báo clip có thể thiếu hình, ví dụ khi lượt kéo dài quá 60 giây hoặc bộ nhớ ảnh cho clip đã đầy. Bảng CSV vẫn có thể ghi đủ quan sát dù clip thiếu một số khung.</dd>
+        <dt>allowed_classes / unknown</dt>
+        <dd><code>allowed_classes</code> là danh sách loại xe được phép đi trong một làn theo cấu hình. <code>unknown</code> là nhãn cho xe có điểm đại diện nằm ngoài cả hai đa giác làn; xe này không được xét sai làn.</dd>
+        <dt>Clip / bằng chứng (evidence)</dt>
+        <dd>Đoạn video ngắn quanh thời gian xe bị đánh dấu, lưu để người xem kiểm tra. Bộ đệm giữ tối đa khoảng 60 giây ảnh cho mỗi xe tính từ lần quan sát gần nhất và giới hạn 12 GiB ảnh cho cả phiên.</dd>
+        <dt>min_frames</dt>
+        <dd>Số khung hình liên tiếp tối thiểu của một chuỗi để được xét. Với tệp ghi, giá trị mặc định là 10; với luồng trực tiếp, điều kiện thời lượng và số lần quan sát được kiểm tra song song.</dd>
+        <dt>Mã phiên / job</dt>
+        <dd>Mã do máy chủ cấp cho một lần chạy video hoặc luồng trực tiếp. Dùng để theo dõi tiến độ, tải kết quả, xem clip và dừng phiên; khác với track ID của từng xe.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>Hệ thống nhúng, mạng và dữ liệu</summary>
+      <dl class="glossary">
+        <dt>Hệ thống nhúng (embedded system)</dt>
+        <dd>Tổ hợp phần cứng, phần mềm và cảm biến thực hiện chức năng chuyên biệt. Ví dụ hộp xử lý đặt gần camera để tìm xe và gửi đoạn nghi vấn về máy chủ.</dd>
+        <dt>Vi xử lý / vi điều khiển / SoC</dt>
+        <dd><strong>Vi xử lý</strong> tập trung tính toán và thường dùng RAM, lưu trữ ngoài; <strong>vi điều khiển</strong> tích hợp CPU, bộ nhớ và ngoại vi trên một chip; <strong>SoC</strong> (hệ thống trên chip) gom nhiều khối như CPU, GPU và bộ điều khiển vào một chip, ví dụ BCM2712 của Raspberry Pi 5.</dd>
+        <dt>CPU / GPU / RAM / lưu trữ</dt>
+        <dd><strong>CPU</strong> điều phối và có thể chạy mô hình; <strong>GPU</strong> xử lý song song nhiều phép tính; <strong>RAM</strong> giữ dữ liệu đang dùng như ảnh giải mã; <strong>lưu trữ</strong> giữ mô hình, CSV và clip trên ổ đĩa hoặc thẻ nhớ.</dd>
+        <dt>Raspberry Pi 5 / Cortex-A76 / BCM2712</dt>
+        <dd><strong>Raspberry Pi 5</strong> là máy tính đơn bo hướng tới; <strong>BCM2712</strong> là SoC của bo; <strong>Cortex-A76</strong> là lõi CPU ARM trong SoC. Đồ án mới thử phần mềm ARM64 trong QEMU, chưa đo FPS trên bo thật.</dd>
+        <dt>CSI / GPIO</dt>
+        <dd><strong>CSI</strong> là giao diện camera nối cảm biến ảnh với bo; <strong>GPIO</strong> là các chân vào/ra đa dụng dùng cho tín hiệu điều khiển, cảm biến hoặc thiết bị ngoại vi.</dd>
+        <dt>ARM64 / x86_64</dt>
+        <dd>Hai kiến trúc tập lệnh CPU khác nhau. ARM64 là kiến trúc của Raspberry Pi; x86_64 là kiến trúc máy tính Intel/AMD. Tệp thực thi cần được biên dịch cho đúng kiến trúc và hệ điều hành đích.</dd>
+        <dt>Biên dịch (compile)</dt>
+        <dd>Chuyển mã nguồn C++ thành tệp thực thi cho kiến trúc đích, ví dụ ARM64. Biên dịch khác với giả lập: chương trình đã là mã ARM64 nhưng chạy trên máy x86_64 nhờ QEMU dịch lệnh.</dd>
+        <dt>QEMU / TCG / máy ảo / CPU ảo</dt>
+        <dd><strong>QEMU</strong> tạo máy ảo ARM64 trên máy x86_64; <strong>TCG</strong> là bộ dịch lệnh động của QEMU; <strong>máy ảo</strong> là hệ điều hành chạy bên trong; <strong>CPU ảo</strong> là số lõi mà khách nhìn thấy. Tốc độ trong máy ảo không đại diện cho bo thật.</dd>
+        <dt>IoT / AIoT</dt>
+        <dd><strong>IoT</strong> (Internet of Things) nối thiết bị vật lý để thu thập và trao đổi dữ liệu; <strong>AIoT</strong> kết hợp IoT với trí tuệ nhân tạo để phân tích và hỗ trợ ra quyết định.</dd>
+        <dt>Điện toán biên / sương mù / đám mây</dt>
+        <dd><strong>Biên (edge)</strong> xử lý ngay gần nguồn như bo cạnh camera; <strong>sương mù (fog)</strong> xử lý ở máy chủ khu vực gần nhiều nguồn; <strong>đám mây (cloud)</strong> tập trung lưu trữ và phân tích dữ liệu nhiều khu vực.</dd>
+        <dt>Cảm biến (sensor) / data logging</dt>
+        <dd><strong>Cảm biến ảnh</strong> thu ánh sáng để tạo ảnh; <strong>data logging</strong> là ghi lại dữ liệu như cấu hình, quan sát, thời điểm và kết quả để tra cứu về sau.</dd>
+        <dt>API / FastAPI</dt>
+        <dd><strong>API</strong> là giao diện trao đổi giữa các thành phần phần mềm; <strong>FastAPI</strong> là thư viện Python dựng các đường dẫn API của web, nhận yêu cầu và trả kết quả.</dd>
+        <dt>HTTP / HTTPS / TLS</dt>
+        <dd><strong>HTTP</strong> là giao thức yêu cầu–phản hồi của web; <strong>HTTPS</strong> là HTTP chạy trên kênh mã hóa; <strong>TLS</strong> là giao thức tạo lớp bảo vệ đó. Bản chạy thử cục bộ dùng HTTP.</dd>
+        <dt>GET / POST</dt>
+        <dd>Hai phương thức HTTP thường gặp. <strong>GET</strong> lấy dữ liệu như tiến độ phiên; <strong>POST</strong> gửi dữ liệu để tạo phiên, chẳng hạn cấu hình làn và lựa chọn nguồn video.</dd>
+        <dt>JSON / CSV</dt>
+        <dd><strong>JSON</strong> là định dạng văn bản có cấu trúc lồng nhau để lưu cấu hình và trạng thái; <strong>CSV</strong> là tệp dạng bảng, mỗi dòng một bản ghi, các cột phân tách bằng dấu phẩy, dùng cho bảng quan sát và tổng hợp.</dd>
+        <dt>MQTT / publish–subscribe / broker</dt>
+        <dd><strong>MQTT</strong> là giao thức nhắn tin nhẹ theo mô hình xuất bản–đăng ký; thiết bị đăng dữ liệu lên một chủ đề và ứng dụng đăng ký nhận. <strong>Broker</strong> là máy chủ trung chuyển tin. Đây là đề xuất mở rộng, chưa có trong bản thử nghiệm.</dd>
+        <dt>OpenCV / C++17</dt>
+        <dd><strong>OpenCV</strong> là thư viện xử lý ảnh và video dùng trong bản C++; <strong>C++17</strong> là phiên bản ngôn ngữ C++ được chương trình dòng lệnh sử dụng.</dd>
+        <dt>Băng thông (bandwidth)</dt>
+        <dd>Lượng dữ liệu truyền được trong một đơn vị thời gian. Khi triển khai camera thật cần đo băng thông mạng, cùng với RAM, nhiệt độ và điện năng.</dd>
+      </dl>
     </details>
   </section>
 </main>
