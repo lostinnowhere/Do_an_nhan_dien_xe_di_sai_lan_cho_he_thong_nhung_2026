@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from webapp.capture import LiveCapture, Packet, _buffered_packets
 from webapp.config import ROOT, Settings
-from webapp.inference import ClassVote, lane_roi
+from webapp.inference import ClassVote, Tracker, in_lane_roi, lane_polygons, lane_roi
 from webapp.live import FrameCache, LiveRules, run_live, youtube_lane_format
 from webapp.main import create_app
 from webapp.sources import SourceError
@@ -22,6 +22,28 @@ LANES = [
     {"name": "lane_1", "points": [[40, 0], [99, 0], [99, 99], [40, 99]]},
     {"name": "lane_2", "points": [[20, 0], [40, 0], [40, 99], [20, 99]]},
 ]
+
+
+def test_cpu_thread_override_applies_after_device_setup():
+    import torch
+
+    previous = torch.get_num_threads()
+    tracker = Tracker.__new__(Tracker)
+    tracker.cpu_threads, tracker.info = 3, {}
+    try:
+        tracker._configure_cpu(SimpleNamespace(device=SimpleNamespace(type="cpu")))
+        assert torch.get_num_threads() == tracker.info["cpu_threads"] == 3
+        tracker.info = {}
+        tracker._configure_cpu(SimpleNamespace(device=SimpleNamespace(type="cuda")))
+        assert "cpu_threads" not in tracker.info
+    finally:
+        torch.set_num_threads(previous)
+
+
+@pytest.mark.parametrize("value,expected", [("", None), ("invalid", None), ("-2", None), ("6", 6), ("999", 64)])
+def test_cpu_thread_setting_is_bounded(monkeypatch, value, expected):
+    monkeypatch.setenv("WEB_CPU_THREADS", value)
+    assert Settings.from_env().cpu_threads == expected
 
 
 def test_vote_uses_raw_classes_and_resets_after_missing_frame():
@@ -42,6 +64,52 @@ def test_roi_contains_both_polygons_and_clamps_padding():
     assert lane_roi(LANES, 100, 100, .05) == (15, 0, 100, 100)
     with pytest.raises(ValueError, match="ngoài khung"):
         lane_roi(LANES, 90, 100, .05)
+
+
+def test_tracker_defaults_to_roi_crop_for_every_source(monkeypatch, tmp_path):
+    from webapp import inference
+
+    seen = {}
+    backend = SimpleNamespace(device="cpu", format="onnx",
+                              backend=SimpleNamespace(session=None))
+
+    class FakeYOLO:
+        def __init__(self, *args, **kwargs):
+            self.predictor = SimpleNamespace(model=backend)
+
+        def add_callback(self, *args):
+            pass
+
+        def track(self, image, **kwargs):
+            seen["shape"] = image.shape
+            return [SimpleNamespace(boxes=None, speed={})]
+
+    monkeypatch.setattr("ultralytics.YOLO", FakeYOLO)
+    weights = tmp_path / "fake.pt"
+    weights.write_bytes(b"fake")
+    tracker = inference.Tracker(weights, "cpu", .2, 640, LANES)
+    rows, _ = tracker(np.zeros((100, 100, 3), dtype=np.uint8), 1, 0, 0.)
+    assert rows == []
+    assert tracker.padding == .05
+    assert tracker.info["roi"] == (15, 0, 100, 100)
+    assert seen["shape"] == (100, 85, 3)
+    assert Settings.from_env().roi_padding == .05
+
+
+def test_tracker_drops_detections_outside_lane_roi(monkeypatch):
+    inside = {"bottom_x": 50, "bottom_y": 50, "track_id": 1}
+    outside = {"bottom_x": 10, "bottom_y": 50, "track_id": 2}
+    polygons = lane_polygons(LANES)
+    assert in_lane_roi(inside, polygons) and not in_lane_roi(outside, polygons)
+
+    tracker = Tracker.__new__(Tracker)
+    tracker.lanes, tracker.roi_polygons, tracker.padding = LANES, polygons, None
+    tracker.size, tracker.bounds, tracker.epoch = (100, 100), (0, 0, 100, 100), 0
+    tracker.vote, tracker.info, tracker.options, tracker.track_ms = None, {}, {}, 0
+    tracker.model = SimpleNamespace(track=lambda *a, **k: [SimpleNamespace(speed={})])
+    monkeypatch.setattr("webapp.inference.tracked_rows", lambda *a: [inside, outside])
+    rows, _ = tracker(np.zeros((100, 100, 3), dtype=np.uint8), 1, 0, 0.)
+    assert rows == [inside]
 
 
 @pytest.fixture
@@ -98,7 +166,7 @@ def test_youtube_job_scales_once_for_capture_and_inference(tmp_path, monkeypatch
     monkeypatch.setattr("webapp.main.probe_video", lambda *_: pytest.fail("Unexpected probe"))
 
     class FakeTracker:
-        def __init__(self, weights, device, conf, imgsz, lanes, padding, class_vote):
+        def __init__(self, weights, device, conf, imgsz, lanes, padding, class_vote, cpu_threads):
             self.info = {"lanes": lanes, "padding": padding}
 
         def __call__(self, *args):

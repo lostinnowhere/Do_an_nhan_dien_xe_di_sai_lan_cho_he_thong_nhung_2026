@@ -469,7 +469,8 @@ select:focus-visible {
 }
 
 .lane-preview video,
-.lane-preview iframe {
+.lane-preview iframe,
+#processed-preview {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -477,6 +478,32 @@ select:focus-visible {
   border: 0;
   background: #000;
   object-fit: contain;
+}
+
+#processed-preview {
+  z-index: 1;
+}
+
+.workspace-main:has(#processed-preview:not([hidden])) :is(.source-panel, .lane-toolbar, #lane-player-note) {
+  display: none;
+}
+
+.lane-stage:has(#processed-preview:not([hidden])) :is(.lane-preview, .lane-canvas) {
+  visibility: hidden;
+}
+
+.lane-stage.show-source #processed-preview,
+.lane-stage.show-source .lane-canvas {
+  visibility: hidden;
+}
+
+.lane-stage.show-source .lane-preview,
+.lane-stage:has(#processed-preview:not([hidden])).show-source .lane-preview {
+  visibility: visible;
+}
+
+.preview-toggle {
+  margin: 12px 12px 0;
 }
 
 .lane-preview video {

@@ -1,9 +1,13 @@
+import json
+from time import perf_counter
+
 import cv2
 import numpy as np
 import pandas as pd
 import pytest
 
 from webapp.pipeline import JobCancelled, _save_clips
+from webapp.recording import RecordedOutput
 
 LANES = [{"name": "lane_1", "points": [[0, 0], [63, 0], [63, 63], [0, 63]]}]
 
@@ -138,6 +142,41 @@ def test_events_are_pushed_live_and_overlapping(tmp_path, synthetic_video):
     assert len(events) == 2
     # Track 1 kết thúc trước nên được đẩy trước track 2.
     assert [item["track_id"] for item in pushed] == [1, 2]
+
+
+@pytest.mark.parametrize("export_error", [False, True])
+def test_recorded_export_published_during_tracking(tmp_path, monkeypatch, export_error):
+    if export_error:
+        def fail(*args):
+            raise OSError("Cannot write clip")
+        monkeypatch.setattr("webapp.recording._publish_clip", fail)
+
+    info = {"width": 64, "height": 64, "fps": 10, "frame_count": 30}
+    image = np.zeros((64, 64, 3), np.uint8)
+    with RecordedOutput(tmp_path, LANES, info, 3, 30, perf_counter(), None) as output:
+        for frame in range(1, 5):
+            rows = [_detail_row(frame, 2, "truck", x=35)]
+            if frame <= 3:
+                rows.append(_detail_row(frame, 1, "car", x=4))
+            for row in rows:
+                row["bottom_y"] = row["y2"] = 60 - frame * 4
+            output.update(frame, image, rows)
+        assert not image.any()  # Drawing one vehicle must not alter the next vehicle's input.
+        output.exports[0][2].result(timeout=5)
+        output.update(5, image, [])
+        meta = json.loads((tmp_path / "meta.json").read_text())
+        assert meta["metrics"]["frames_processed"] == 5
+        first, second = meta["events"]
+        assert second["evidence"] == "pending"
+        if export_error:
+            assert first["evidence"] == "failed" and first["clip"] is None
+            assert meta["metrics"]["dropped_evidence_total"] == 3
+        else:
+            assert first["evidence"] == "ready"
+            assert len(_clip_frames(tmp_path / "clips" / first["clip"])) == 3
+        output.finish(lambda: None)
+        assert output.clip_metrics()["violation_events"] == 2
+        assert output.clip_metrics()["failed_clips" if export_error else "clips"] == 2
 
 
 def test_save_clips_stops_when_cancelled(tmp_path, synthetic_video):

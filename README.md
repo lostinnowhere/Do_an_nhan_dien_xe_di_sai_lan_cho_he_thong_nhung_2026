@@ -2,7 +2,7 @@
 
 Hệ thống giúp người xem tìm nhanh những đoạn video cần kiểm tra. Người dùng vẽ hai làn trên hình ảnh từ camera. YOLO11n phát hiện và phân loại xe, ByteTrack theo dõi từng xe qua nhiều khung hình. Khi xe đi đúng hướng quan sát nhưng ở làn không dành cho loại xe đó đủ lâu, hệ thống lưu đoạn video và ghi kết quả vào bảng CSV.
 
-**Phạm vi hiện tại:** chỉ xét hai làn đã vẽ ở **phần đường bên phải**, theo hướng từ dưới lên trong ảnh mẫu. Kể cả khi YOLO nhận toàn khung hình, quy tắc sai làn vẫn chỉ áp dụng trong hai đa giác này. Hệ thống chưa tự đọc biển báo, nhận diện vạch kẻ, đo tốc độ hay phát hiện ngược chiều. Mỗi đoạn là một nghi vấn cần người xem kiểm tra.
+**Phạm vi hiện tại:** chỉ xét hai làn đã vẽ ở **phần đường bên phải**, theo hướng từ dưới lên trong ảnh mẫu. YOLO chỉ nhận ảnh cắt từ vùng bao hai làn; quy tắc sai làn chỉ áp dụng trong hai đa giác này. Hệ thống chưa tự đọc biển báo, nhận diện vạch kẻ, đo tốc độ hay phát hiện ngược chiều. Mỗi đoạn là một nghi vấn cần người xem kiểm tra.
 
 **Chuẩn bị thuyết trình:** [71 câu hỏi và trả lời](docs/cau-hoi-thuyet-trinh.html) · [Giả lập phần cứng](docs/cau-hoi-thuyet-trinh.html#gia-lap) · [Sơ đồ quy trình](docs/workflow.html) · [Biểu đồ tổng hợp](docs/charts/finetune_roi.png) · [Tài liệu trình chiếu](docs/README.md). Thành viên mới có thể bắt đầu với hai chủ đề “Kiến thức nền”, sau đó ôn theo chương 1, 3, 4 và 6 của bài giảng. Chỉ cần gửi tệp `cau-hoi-thuyet-trinh.html` cho các thành viên. Tệp đã nhúng hình minh họa và mở được ngoại tuyến trên trình duyệt máy tính hoặc điện thoại.
 
@@ -39,12 +39,14 @@ uvicorn webapp.main:app --host 127.0.0.1 --port 8000
 
 Docker dùng bộ xử lý trung tâm (CPU). Khi cài trực tiếp, ứng dụng tự chọn bộ xử lý đồ họa (GPU) nếu máy hỗ trợ CUDA. Mặc định ứng dụng dùng mô hình sau lần tinh chỉnh thứ nhất, với ngưỡng tin cậy 0,20. Có thể đổi đường dẫn mô hình bằng `WEB_WEIGHTS` và ngưỡng tin cậy bằng `WEB_CONF`.
 
+Docker không đặt hạn mức CPU. Mặc định dùng sáu luồng suy luận PyTorch (`WEB_CPU_THREADS=6`), luồng riêng để vẽ hình và luồng riêng để xuất clip. Số luồng nhiều hơn không luôn nhanh hơn; có thể đổi bằng `WEB_CPU_THREADS=8 docker compose up -d web` rồi so sánh trên cùng nguồn. Biến này cũng dùng được khi chạy trực tiếp; bỏ trống hoặc đặt `0` để giữ cách chọn số luồng của thư viện. Thiết lập không đổi mô hình, độ phân giải hay ngưỡng nhận dạng.
+
 ### Từ video đến kết quả
 
 1. Mở <http://127.0.0.1:8000>. Chọn **Chạy video mẫu** để dùng `samples/20221003-115037.mp4`. Có thể kéo thả MP4, MOV, AVI, MKV hoặc WebM (mặc định tối đa 200 MB), hoặc chọn camera đang phát. Bấm **Kiểm tra lại** để cập nhật trạng thái nguồn.
 2. Trong **Vẽ làn đường**, kéo bốn góc hình thang bao hai làn bên phải. Căn hai điểm trên đường chia làn theo vạch thực tế. **Đặt lại** khôi phục vị trí gợi ý.
 3. Trong **Cài đặt xử lý**, giữ ngưỡng tối thiểu 10 để thử. Đặt số khung hình tối đa là `0` để xử lý hết tệp. Bấm **Xác nhận làn và chạy**. Nguồn trực tiếp chạy đến khi dừng hoặc rời trang.
-4. Mở **Đoạn video cần xem lại** (đoạn mới nhất ở đầu). Kiểm tra loại xe, vị trí so với vạch và cảnh báo thiếu hình. Mã theo dõi có thể đổi sau khi xe bị che khuất. Một khung hình có thể chứa nhiều xe.
+4. Với cả video mẫu, tệp tải lên, bản ghi và nguồn trực tiếp, vùng vẽ làn chuyển sang hình ảnh đang phân tích. Khung xanh lá hiển thị mã và loại xe đang theo dõi. Khung đỏ là lượt đã đánh dấu với nguồn trực tiếp, hoặc tạm đánh dấu với bản ghi. Với nguồn YouTube trực tiếp, nút **Xem nguồn trực tiếp** chuyển sang trình phát gốc để xem hoặc điều khiển, rồi **Xem khung phân tích** để quay lại; việc chuyển qua lại không dừng phiên phân tích. Số liệu và bảng kết quả cập nhật trong khi xử lý. Có thể xem từng đoạn trong **Đoạn video cần xem lại** ngay khi xuất xong.
 5. Khi phiên hoàn tất, chọn **Tải bảng tổng hợp (.csv)**. Tải kết quả cần giữ trước khi rời trang. Muốn ngắt phiên, bấm **Dừng**, chờ **Đã dừng**, rồi chọn **Chạy phiên mới**. Trình duyệt cũng gửi yêu cầu dừng khi rời trang.
 
 Tắt máy chủ bằng `Ctrl+C` hoặc `docker compose down`. Kết quả web nằm trong `web_runs/` khi chạy trực tiếp và trong ổ lưu trữ `laneguard_runs` của Docker Compose.
@@ -65,14 +67,16 @@ Trường `allowed_classes` thay thế danh sách mặc định của từng là
 
 ### Điều kiện ghi nhận
 
-Điểm đại diện cho xe là trung điểm cạnh dưới của khung bao (`bottom_x`, `bottom_y`). Điểm nằm trong đa giác nào thì hệ thống gán xe vào làn đó. Xe ngoài cả hai làn được ghi là `unknown` và không bị đánh dấu.
+Điểm đại diện cho xe là trung điểm cạnh dưới của khung bao (`bottom_x`, `bottom_y`). Điểm nằm trong đa giác nào thì hệ thống gán xe vào làn đó. Xe có điểm đại diện ngoài cả hai làn bị loại khỏi kết quả: không hiện trên hình xem trước, không ghi vào CSV và không bị đánh dấu.
 
 Ứng dụng web chỉ xét xe đi từ dưới lên trên trong hai làn đã vẽ. Tung độ điểm đại diện phải giảm hơn `20 × chiều cao khung hình / 360` điểm ảnh trong cùng chuỗi sai làn. Ví dụ, ngưỡng là 20 điểm ảnh với video 360p và 40 điểm ảnh với video 720p.
 
 - **Video đã ghi:** xét độ dịch chuyển từ đầu đến cuối mỗi chuỗi cùng mã xe, loại xe và làn đường. Chuỗi phải có ít nhất `min_frames` khung hình liên tiếp (mặc định 10). Thiếu khung hình sẽ tách chuỗi.
 - **Video trực tiếp trên web:** cần ít nhất ba lần quan sát, đủ độ dịch chuyển và đủ thời gian ở làn không phù hợp. Thời gian tối thiểu tính bằng `min_frames / 25` giây, mặc định 0,4 giây. Hệ thống kết thúc chuỗi khi khoảng cách giữa hai lần quan sát vượt 0,5 giây, thời gian không tăng, nguồn kết nối lại hoặc nhận định về xe thay đổi.
 
-Mỗi đoạn được đánh dấu là một trường hợp cần kiểm tra. Hệ thống không tự đọc biển báo hay xác minh hành vi vi phạm.
+Với video đã ghi, số lượt hiển thị có thể giảm nếu xe đổi hướng khiến độ dịch chuyển không còn đủ lớn. Khi chuỗi kết thúc, hệ thống chỉ giữ đoạn đạt điều kiện, gồm cả những khung đầu tiên của chuỗi. Khi bấm **Dừng**, các đoạn đã hoàn tất vẫn xem được, các chuỗi đang theo dõi bị hủy.
+
+Mỗi đoạn được đánh dấu là một trường hợp cần kiểm tra. Mã theo dõi có thể đổi sau khi xe bị che khuất. Hệ thống không tự đọc biển báo hay xác minh hành vi vi phạm.
 
 **Ví dụ:** xe máy có mã 12 đi lên hơn 20 điểm ảnh, nằm trong `lane_2` suốt các khung 41–50 của tệp mẫu. Với quy tắc mặc định, 10 khung liên tiếp này đủ để lưu một đoạn. Nếu mất dấu ở khung 46 thì hai chuỗi 41–45 và 47–50 đều chưa đủ dài.
 
@@ -85,6 +89,14 @@ Mỗi đoạn được đánh dấu là một trường hợp cần kiểm tra. 
 - Nút **Dừng** gửi yêu cầu dừng phiên. Khi rời trang, trình duyệt cũng gửi yêu cầu này. Với camera trực tiếp, giao diện đặt `max_frames=0` để không giới hạn số khung hình.
 - Chính sách bảo mật nội dung chỉ cho phép nhúng video YouTube trên trang chính. Máy chủ không cho nhúng khung nội dung trên đường dẫn `/static/`.
 
+### Xem hình ảnh đang phân tích
+
+Với bản ghi, máy chủ phân tích lần lượt từng khung hình ở tốc độ của máy, kể cả khi xử lý nhanh hơn tốc độ phát gốc. Với nguồn trực tiếp, hình hiển thị lấy từ đúng khung đã được YOLO và bộ quy tắc xử lý, không phải từ trình phát YouTube độc lập.
+
+Trình duyệt nhận hình mới nhất qua MJPEG (tối đa 30 hình/giây, cạnh dài tối đa 960 điểm ảnh) và cập nhật số liệu khoảng mỗi giây. Luồng vẽ chỉ giữ một khung chờ mới nhất; mạng hoặc trình duyệt chậm không chặn suy luận và không làm mất hình trong bằng chứng. Giới hạn hình xem trước không đổi cách đọc nguồn hay chất lượng clip. Các trường `preview_frames`, `preview_fps`, `preview_mean_ms` trong `metrics` đo số hình đã vẽ, tốc độ vẽ và thời gian vẽ trung bình. FPS thực tế phụ thuộc tốc độ nguồn và suy luận; không tạo khung hình giả để đạt 30 FPS.
+
+Các đoạn cần kiểm tra được xuất ở luồng nền sau khi xác nhận. Tệp CSV có thể tải khi phiên hoàn tất.
+
 ### Chọn độ phân giải khi phân tích YouTube trực tiếp
 
 Trình phát YouTube dưới lớp vẽ làn tự điều chỉnh chất lượng. Khi người dùng xác nhận làn, máy chủ chọn riêng luồng phân tích dựa trên kích thước khung vẽ và tọa độ hai làn. Nếu dùng làn mẫu, máy chủ lấy kích thước tham chiếu từ cấu hình.
@@ -93,7 +105,7 @@ Với từng độ phân giải có sẵn đến 1920 × 1080, máy chủ quy đ
 
 YOLO giữ tỷ lệ ảnh và thêm viền khi cần. Hệ số co giãn là `min(rộng đầu vào / rộng ROI, cao đầu vào / cao ROI)`. Máy chủ chọn luồng ít điểm ảnh nhất có hệ số không quá 1. Nếu mọi luồng đều cần phóng to, máy chủ chọn luồng có hệ số nhỏ nhất. Ví dụ, ROI 665 × 437 đã đủ cho đầu vào 640 × 640 vì chiều rộng sẽ thu về 640. Kích thước đầu vào theo `WEB_IMGSZ` và `WEB_INPUT_WIDTH` nếu có. Độ phân giải được giữ cố định trong phiên để tọa độ làn, kết quả và đoạn video khớp nhau.
 
-Với tệp video và các nguồn khác, mặc định ứng dụng xử lý toàn khung hình. Đặt `WEB_ROI_PADDING=0.05` để giới hạn vùng xử lý như trên. Để thử đúng kích thước 384 × 320, cần cả mô hình và cấu hình đầu vào tương ứng. Xem [hướng dẫn và điều kiện đo tốc độ](results/fix3/README.md).
+Mọi nguồn (YouTube trực tiếp, bản ghi, tệp tải lên) đều chỉ cắt ROI trước khi đưa vào YOLO. Đặt `WEB_ROI_PADDING` để đổi tỷ lệ mở rộng, kể cả `0` để cắt sát hai làn. Để thử đúng kích thước 384 × 320, cần cả mô hình và cấu hình đầu vào tương ứng. Xem [hướng dẫn và điều kiện đo tốc độ](results/fix3/README.md).
 
 ### Bộ đệm khi phân tích trực tiếp
 
@@ -120,6 +132,8 @@ Quá trình phân tích tiếp tục trong khi bộ mã hóa xuất clip. Khi d�
 | `capture.py` | Đọc video trực tiếp, quản lý hàng đợi và kết nối lại khi nguồn bị gián đoạn |
 | `inference.py` | Chọn vùng ảnh, phát hiện và theo dõi xe, quy đổi tọa độ về ảnh gốc |
 | `pipeline.py` | Xử lý video đã ghi, xác định làn và lưu kết quả |
+| `recording.py` | Cập nhật số liệu và xuất từng đoạn của bản ghi |
+| `preview.py` | Vẽ khung hình trên luồng riêng cho cả nguồn trực tiếp và bản ghi |
 | `live.py` | Kiểm tra thời gian quan sát và lưu đoạn video trực tiếp |
 | `config.py` | Đọc cấu hình từ các biến môi trường có tiền tố `WEB_` |
 | `static/` | Giao diện người dùng viết bằng HTML, CSS và JavaScript |
@@ -138,6 +152,7 @@ Trong các địa chỉ dưới đây, `{id}` là mã phiên xử lý và `{file
 | `POST /api/jobs` | Tải tệp video lên hoặc gửi địa chỉ nguồn qua trường `source` |
 | `POST /api/jobs/sample` | Xử lý video mẫu |
 | `GET /api/jobs/{id}` | Xem trạng thái, tiến độ, số liệu và các đoạn video đã ghi |
+| `GET /api/jobs/{id}/preview.mjpg` | Xem khung hình đang phân tích khi phiên trả về `preview_url`. Lượt có `provisional: true` đang chờ xác nhận. |
 | `DELETE /api/jobs/{id}` | Xóa phiên và dữ liệu liên quan khi trạng thái cho phép |
 | `POST /api/jobs/{id}/cancel` | Yêu cầu dừng phiên |
 | `GET /api/jobs/{id}/clips/{file}` | Xem đoạn video đã ghi xong |
@@ -203,7 +218,7 @@ Thử nghiệm dùng mô hình lần 1 ở định dạng ONNX FP32 (số thực
 | **Hai làn, mở rộng 5% mỗi phía** | **384 × 320** | **88,64** | **19/27** |
 | Hai làn, mở rộng 10% mỗi phía | 384 × 320 | 93,87 | 18/27 |
 
-Chỉ cắt vùng quan tâm (ROI) và giữ đầu vào 640 × 640 cho kết quả 39,03 khung hình/giây. Khi kết hợp cắt ROI mở rộng 5% mỗi phía với đầu vào 384 × 320, số điểm ảnh đưa vào mô hình giảm 70% và tốc độ nhanh **gấp 2,19 lần** so với xử lý toàn khung hình. Cả hai khớp 19 vị trí nhưng bỏ sót những xe khác nhau. Phương án mở rộng 10% nhanh nhất và khớp ít hơn một vị trí. Với 27 vị trí trên một video, chưa thể kết luận về độ chính xác khi phát hiện xe đi sai làn. Với tệp video, ứng dụng vẫn mặc định xử lý toàn khung hình.
+Chỉ cắt vùng quan tâm (ROI) và giữ đầu vào 640 × 640 cho kết quả 39,03 khung hình/giây. Khi kết hợp cắt ROI mở rộng 5% mỗi phía với đầu vào 384 × 320, số điểm ảnh đưa vào mô hình giảm 70% và tốc độ nhanh **gấp 2,19 lần** so với xử lý toàn khung hình. Cả hai khớp 19 vị trí nhưng bỏ sót những xe khác nhau. Phương án mở rộng 10% nhanh nhất và khớp ít hơn một vị trí. Với 27 vị trí trên một video, chưa thể kết luận về độ chính xác khi phát hiện xe đi sai làn. Ứng dụng hiện luôn cắt ROI cho mọi nguồn, kể cả tệp video.
 
 ### Video trực tiếp và thiết bị nhúng
 
@@ -215,6 +230,8 @@ QEMU kiểm tra khả năng chạy chương trình C++ trên kiến trúc ARM 64
 
 <a id="du-lieu"></a>
 ## Dữ liệu, huấn luyện và đánh giá
+
+**Thử nghiệm riêng trên camera TP.HCM:** [đợt đầu với bốn lớp](docs/vn4.md) · [tinh chỉnh tiếp từ grid-02](docs/vn4_finetune.md) · [bảng điểm xác thực cập nhật sau từng lượt](results/vn4-ft/report.md). Thí nghiệm này giữ nguyên mô hình sáu lớp của ứng dụng.
 
 Dữ liệu có sẵn nhãn YOLO. Sau khi lọc, nhóm giữ nguyên cách chia tập của nguồn:
 

@@ -47,7 +47,10 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
-def run_job(job_dir: Path, job: dict[str, Any], settings: Settings) -> dict[str, Any]:
+def run_job(
+    job_dir: Path, job: dict[str, Any], settings: Settings, *,
+    on_preview: Callable[[bytes], None] | None = None,
+) -> dict[str, Any]:
     config = job["config"]
     source = (
         str(job.get("source_ref") or "")
@@ -63,12 +66,14 @@ def run_job(job_dir: Path, job: dict[str, Any], settings: Settings) -> dict[str,
         max_frames=int(config["max_frames"]),
         conf=settings.conf,
         class_vote=settings.class_vote,
+        cpu_threads=settings.cpu_threads,
         imgsz=(settings.imgsz, settings.input_width) if settings.input_width else settings.imgsz,
         roi_padding=settings.roi_padding,
         lane_reference=tuple(config["lane_reference"]) if "lane_reference" in config else None,
         device=settings.device,
         evidence_cache_sec=settings.evidence_cache_sec,
         evidence_cache_mib=settings.evidence_cache_mib,
+        on_preview=on_preview,
         should_stop=lambda: (job_dir / "cancel").exists(),
     )
 
@@ -80,7 +85,9 @@ class JobManager:
         runner: Callable[[Path, dict[str, Any], Settings], dict[str, Any]] | None = None,
     ) -> None:
         self.settings = settings
-        self.runner = runner or run_job
+        self.runner = runner
+        # The single worker replaces this snapshot; slow viewers never queue frames.
+        self.preview: tuple[str, bytes] | None = None
         self.runs_dir = settings.runs_dir
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self._queue: queue.Queue[str | None] = queue.Queue()
@@ -309,8 +316,14 @@ class JobManager:
         job["updated_at"] = _now()
         _write_json(job_path, job)
 
+        def publish(jpeg: bytes) -> None:
+            self.preview = (job_id, jpeg)
+
         try:
-            self.runner(job_dir, job, self.settings)
+            if self.runner is None:
+                run_job(job_dir, job, self.settings, on_preview=publish)
+            else:
+                self.runner(job_dir, job, self.settings)
         except JobCancelled:
             job = _read_json(job_path, job)
             job["status"] = "cancelled"
@@ -330,3 +343,5 @@ class JobManager:
             job["error"] = None
             job["updated_at"] = _now()
             _write_json(job_path, job)
+        finally:
+            self.preview = None

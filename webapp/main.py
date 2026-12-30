@@ -10,13 +10,14 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import Settings
 from .jobs import JobConflict, JobManager, JobNotFound
 from .pipeline import (
     TRAPEZOID_FRACTIONS,
+    VIDEO_EXTENSIONS,
     PipelineError,
     is_stream_source,
     load_lanes,
@@ -28,7 +29,6 @@ from .pipeline import (
 from .sources import check_live_status, load_sample_sources
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 CLIP_RE = re.compile(r"^[A-Za-z0-9_.-]{1,120}\.mp4$")
 IMAGE_RE = re.compile(r"^[A-Za-z0-9_.-]{1,120}\.jpg$")
 
@@ -432,7 +432,31 @@ def create_app(
 
     @app.get("/api/jobs/{job_id}")
     async def get_job(job_id: str) -> dict[str, Any]:
-        return _job_payload(_get_job(manager, job_id))
+        result = _job_payload(_get_job(manager, job_id))
+        preview = manager.preview
+        if result["status"] == "running" and preview and preview[0] == job_id:
+            result["preview_url"] = f"/api/jobs/{job_id}/preview.mjpg"
+        return result
+
+    @app.get("/api/jobs/{job_id}/preview.mjpg")
+    async def preview_video(job_id: str) -> StreamingResponse:
+        current = manager.preview
+        if not current or current[0] != job_id:
+            raise HTTPException(status_code=404, detail="Chưa có hình ảnh đang phân tích")
+
+        async def frames():
+            previous = None
+            while (snapshot := manager.preview) and snapshot[0] == job_id:
+                if snapshot is not previous:
+                    jpeg = snapshot[1]
+                    yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                           + str(len(jpeg)).encode() + b"\r\n\r\n" + jpeg + b"\r\n")
+                    previous = snapshot
+                await asyncio.sleep(1 / 60)
+            yield b"--frame--\r\n"
+
+        return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame",
+                                 headers={"X-Accel-Buffering": "no"})
 
     @app.delete("/api/jobs/{job_id}", status_code=204)
     async def delete_job(job_id: str) -> None:

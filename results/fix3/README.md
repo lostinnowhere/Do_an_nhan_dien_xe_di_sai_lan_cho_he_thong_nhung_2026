@@ -62,7 +62,7 @@ Phép đo ngày 28/12/2026 dùng mô hình đã chọn ở định dạng ONNX F
 - [Danh sách 27 vị trí](roi_probe_points.csv) gồm 24 vị trí xe máy và ba vị trí ô tô đánh dấu thủ công. Một vị trí được tính là khớp khi nằm trong khung bao của một xe đúng loại, đúng khung hình, đã gán làn, với dung sai ba điểm ảnh. Nếu có nhiều khung bao phù hợp, chọn khung có tâm gần nhất.
 - Phương án mở rộng 5% mỗi phía với đầu vào cao 384, rộng 320 đạt 88,64 khung hình mỗi giây, gấp 2,19 lần mức 40,50 khi xử lý toàn khung hình. Cả hai khớp 19/27 vị trí nhưng bỏ sót những xe khác nhau. Mở rộng 10% đạt 93,87 khung hình mỗi giây và khớp 18/27 vị trí.
 
-Chưa có nhãn cho tất cả xe và tất cả sự kiện trong video. Không thể dùng 27 vị trí hay số đoạn video để tính độ chính xác khi phát hiện xe đi sai làn. Với tệp video, ứng dụng vẫn mặc định xử lý toàn khung hình.
+Chưa có nhãn cho tất cả xe và tất cả sự kiện trong video. Không thể dùng 27 vị trí hay số đoạn video để tính độ chính xác khi phát hiện xe đi sai làn. Tại thời điểm đo, ứng dụng vẫn mặc định xử lý toàn khung hình với tệp video; hiện tại ứng dụng luôn cắt ROI cho mọi nguồn.
 
 Các tệp đo trên máy thử nghiệm nằm trong `runs/roi_fp32_report/`. Tệp `measurements.jsonl` lưu từng lượt; `environment.json` ghi cấu hình, phiên bản Git và mã băm của các tệp **tại thời điểm đo**. Khi đối chiếu mã nguồn sau khi sửa lời hiển thị, dùng phiên bản Git ghi trong tệp này. Các thư mục `runs/` chỉ có trên máy thực hiện thí nghiệm.
 

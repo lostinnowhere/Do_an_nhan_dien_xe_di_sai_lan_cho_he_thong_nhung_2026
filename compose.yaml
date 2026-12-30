@@ -14,6 +14,10 @@ services:
       - "8000:8000"
     environment:
       WEB_DEVICE: cpu
+      WEB_CPU_THREADS: ${WEB_CPU_THREADS:-6}
+      OMP_NUM_THREADS: ${WEB_CPU_THREADS:-6}
+      MKL_NUM_THREADS: ${WEB_CPU_THREADS:-6}
+      OMP_WAIT_POLICY: PASSIVE
       WEB_MAX_UPLOAD_MB: 200
       WEB_MAX_FRAMES: 0
       WEB_CLASS_VOTE: ${WEB_CLASS_VOTE:-0}

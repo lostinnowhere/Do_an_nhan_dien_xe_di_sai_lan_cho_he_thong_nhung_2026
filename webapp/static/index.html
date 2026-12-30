@@ -17,7 +17,7 @@
 
     <div class="workspace">
       <div class="workspace-main">
-        <section class="panel" aria-labelledby="source-title">
+        <section class="panel source-panel" aria-labelledby="source-title">
           <div class="panel-head">
             <h2 id="source-title">Nguồn video</h2>
           </div>
@@ -81,7 +81,10 @@
             <div class="lane-stage" id="lane-stage">
               <div class="lane-preview" id="lane-preview"></div>
               <canvas id="lane-canvas" class="lane-canvas" aria-label="Vùng kéo thả các đỉnh và vạch chia làn đường"></canvas>
+              <img id="processed-preview" alt="Khung hình đang phân tích với làn đường và mã theo dõi xe" hidden>
             </div>
+            <button class="button ghost small preview-toggle" id="preview-toggle" type="button" aria-pressed="false" hidden>Xem nguồn trực tiếp</button>
+            <p class="lane-player-note" id="processed-note" hidden>Khung xanh lá: xe đang theo dõi. Khung đỏ: xe tạm đánh dấu. Hệ thống kiểm tra lại hướng đi khi kết thúc từng lượt.</p>
             <p class="lane-player-note" id="lane-player-note" hidden>Không xem trước được luồng trực tiếp trong trình duyệt.</p>
           </div>
           <p class="error" id="lane-error" role="alert" hidden></p>
@@ -158,6 +161,6 @@
     </div>
   </main>
 
-  <script src="/static/app.js?v=recordings" defer></script>
+  <script src="/static/app.js?v=stream-preview" defer></script>
 </body>
 </html>

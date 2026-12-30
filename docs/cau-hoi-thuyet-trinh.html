@@ -272,7 +272,7 @@
     </details>
     <details>
       <summary>Vì sao trên hình có xe bên trái nhưng hệ thống không cảnh báo?</summary>
-      <p><strong>Chỉ hai làn bên phải đã vẽ được xét.</strong> Khi chạy toàn khung hình, YOLO có thể phát hiện xe bên trái. Nếu điểm đại diện nằm ngoài cả hai đa giác, xe nhận nhãn <code>unknown</code> và không bị gắn cờ. Hệ thống cũng không báo lỗi đi ngược chiều.</p>
+      <p><strong>Chỉ hai làn bên phải đã vẽ được xét.</strong> YOLO chỉ nhận ảnh cắt từ vùng bao hai làn, nên xe bên trái không được phát hiện. Nếu điểm đại diện nằm ngoài cả hai đa giác, xe nhận nhãn <code>unknown</code> và không bị gắn cờ. Hệ thống cũng không báo lỗi đi ngược chiều.</p>
     </details>
     <details>
       <summary>Xe nào được đi ở mỗi làn? Có áp dụng được cho mọi đường không?</summary>
@@ -396,7 +396,7 @@
     <details>
       <summary>88,64 FPS đo ở đâu, có gồm lưu video không?</summary>
       <p>Đo trên Intel Core i7-12700, bốn luồng, mô hình lần 1 ONNX FP32. Nhóm chạy bảy cấu hình, mỗi cấu hình ba lượt trên cùng tệp 736 khung hình. Từng lượt lấy 736 chia tổng số giây gồm khởi động, phát hiện, theo dõi, xét làn và lưu video. Báo cáo trung vị ba lượt.</p>
-      <p>FPS là số khung hình xử lý trong một giây. Đây là tốc độ chạy tệp trên máy thử. Web mặc định vẫn xử lý toàn khung hình đối với tệp video.</p>
+      <p>FPS là số khung hình xử lý trong một giây. Đây là tốc độ chạy tệp trên máy thử. Web hiện luôn cắt vùng quan tâm (ROI) trước khi đưa vào YOLO, kể cả với tệp video.</p>
     </details>
     <details>
       <summary>Vì sao không chọn cấu hình nhanh nhất 93,87 FPS?</summary>

@@ -5,7 +5,19 @@ import math
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
+
+DEFAULT_ROI_PADDING = 0.05
+
+
+def lane_polygons(lanes):
+    return [np.asarray(lane["points"], dtype=np.float32) for lane in lanes]
+
+
+def in_lane_roi(row, polygons):
+    point = (float(row["bottom_x"]), float(row["bottom_y"]))
+    return any(cv2.pointPolygonTest(polygon, point, False) >= 0 for polygon in polygons)
 
 
 def lane_roi(lanes, width: int, height: int, padding: float) -> tuple[int, int, int, int]:
@@ -64,11 +76,14 @@ class ClassVote:
 class Tracker:
     """Mỗi nguồn dùng một mô hình và một trạng thái ByteTrack riêng."""
 
-    def __init__(self, weights: Path, device, conf, imgsz, lanes, padding=None, class_vote=False):
+    def __init__(self, weights: Path, device, conf, imgsz, lanes, padding=None, class_vote=False, cpu_threads=None):
         from ultralytics import YOLO
 
         self.model = YOLO(str(weights), task="detect")
-        self.lanes, self.padding = lanes, padding
+        self.lanes = lanes
+        self.padding = DEFAULT_ROI_PADDING if padding is None else padding
+        self.roi_polygons = lane_polygons(lanes)
+        self.cpu_threads = cpu_threads
         self.vote = ClassVote() if class_vote else None
         hw = [imgsz, imgsz] if isinstance(imgsz, int) else list(imgsz)
         if (not isinstance(imgsz, int) or weights.suffix == ".onnx") and (
@@ -84,6 +99,7 @@ class Tracker:
                         "rect": isinstance(imgsz, int)}
         self.track_start = 0
         self.track_ms = 0
+        self.model.add_callback("on_predict_start", self._configure_cpu)
         self.model.add_callback("on_predict_postprocess_end", self._start_tracker)
         if weights.suffix == ".onnx":
             import onnx
@@ -100,6 +116,15 @@ class Tracker:
     def _shape(self, module, args):
         self.info["tensor"] = list(args[0].shape)
 
+    def _configure_cpu(self, predictor):
+        if predictor.device.type == "cpu" and "cpu_threads" not in self.info:
+            import torch
+
+            # Apply after Ultralytics selects the device and resets its CPU pool.
+            if self.cpu_threads is not None:
+                torch.set_num_threads(self.cpu_threads)
+            self.info["cpu_threads"] = torch.get_num_threads()
+
     def _start_tracker(self, predictor):
         self.track_start = time.perf_counter()
 
@@ -111,8 +136,7 @@ class Tracker:
         first = self.size is None
         if first:
             self.size = (w, h)
-            self.bounds = ((0, 0, w, h) if self.padding is None
-                           else lane_roi(self.lanes, w, h, self.padding))
+            self.bounds = lane_roi(self.lanes, w, h, self.padding)
             self.info.update(roi=self.bounds, padding=self.padding, decoded_wh=self.size)
         elif self.size != (w, h):
             raise ValueError("Kích thước video thay đổi. Cần hiệu chỉnh lại làn.")
@@ -137,6 +161,7 @@ class Tracker:
                 self.info["providers"] = session.get_providers()
                 self.info["threads"] = session.get_session_options().intra_op_num_threads
         rows = tracked_rows(result, frame_id, (x, y), epoch, pts)
+        rows = [row for row in rows if in_lane_roi(row, self.roi_polygons)]
         if self.vote:
             self.vote.update(rows)
         return rows, {

@@ -37,6 +37,7 @@ const laneState = {
   hover: null,
   previewUrl: null,    // URL đối tượng của video xem trước (cần thu hồi)
   previewActive: false,
+  showSource: false,
   loading: false,
   token: 0,
 };
@@ -57,6 +58,9 @@ const els = {
   laneEditor: $("lane-editor"),
   laneStage: $("lane-stage"),
   lanePreview: $("lane-preview"),
+  processedPreview: $("processed-preview"),
+  processedNote: $("processed-note"),
+  previewToggle: $("preview-toggle"),
   lanePlayerNote: $("lane-player-note"),
   laneCanvas: $("lane-canvas"),
   sample: $("sample"),
@@ -121,7 +125,7 @@ function stageLabel(stage) {
     queued: "Đang chờ xử lý",
     probing: "Đang đọc video",
     tracking: "Đang phát hiện và theo dõi phương tiện",
-    rules: "Đang áp dụng quy tắc đi sai làn",
+    rules: "Đang tổng hợp kết quả",
     clips: "Đang tạo đoạn video được đánh dấu",
     done: "Hoàn tất",
   };
@@ -178,6 +182,7 @@ function clearLaneError() {
 
 function setBusy(busy) {
   state.busy = busy;
+  if (!busy) stopProcessedPreview();
   els.sample.disabled = busy || !state.config || !state.config.sample_available;
   els.video.disabled = busy;
   els.resetTrapezoid.disabled = busy || !state.selectedSource || !laneState.corners;
@@ -317,6 +322,7 @@ async function startJob(url, options) {
   clearFormError();
   clearJobError();
   els.outputEmpty.hidden = true;
+  els.downloadSummary.hidden = true;
   els.clips.replaceChildren();
   const stats = document.getElementById("summary-stats");
   if (stats) stats.innerHTML = "";
@@ -435,12 +441,16 @@ function renderStats(metrics) {
   const missing = metrics.dropped_evidence_total ?? 0;
   const skipped = metrics.dropped_inference_total ?? 0;
   const pending = Math.max(0, metrics.violation_events - metrics.clips - failed);
+  const provisional = metrics.provisional_events
+    ? ` · ${formatNumber(metrics.provisional_events)} lượt tạm đánh dấu` : "";
   const issues = [];
   if (failed) issues.push(`${formatNumber(failed)} đoạn lỗi`);
   if (missing) issues.push(`Thiếu ${formatNumber(missing)} khung hình`);
   const saved = metrics.encoded_total != null
     ? `Đã lưu ${formatNumber(metrics.encoded_total)} khung hình`
     : "Không có lỗi xuất video";
+  const display = metrics.preview_fps > 0
+    ? ` · Hiển thị ${formatNumber(Number(metrics.preview_fps.toFixed(1)))} FPS` : "";
   const summaryStats = document.getElementById("summary-stats");
   if (!summaryStats) return;
   summaryStats.innerHTML = "";
@@ -451,7 +461,7 @@ function renderStats(metrics) {
       live
         ? (pending ? `${formatNumber(pending)} lượt đang ghi hoặc chờ xuất`
           : `Đã xử lý ${formatNumber(metrics.frames_processed)} khung hình`)
-        : `${formatNumber(metrics.violation_tracks)} phương tiện`,
+        : `${formatNumber(metrics.violation_tracks)} phương tiện${provisional}`,
     ),
     statCard(
       "Đoạn video đã xuất",
@@ -463,7 +473,7 @@ function renderStats(metrics) {
       "Tốc độ xử lý",
       fps,
       live
-        ? `Đọc ${formatNumber(Number(metrics.decoded_fps.toFixed(2)))} FPS · Bỏ qua ${formatNumber(skipped)} khung hình`
+        ? `Đọc ${formatNumber(Number(metrics.decoded_fps.toFixed(2)))} FPS${display} · Bỏ qua ${formatNumber(skipped)} khung hình`
         : `Thời gian xử lý: ${formatDuration(metrics.elapsed_sec)}`,
       live && skipped > 0,
     ),
@@ -550,10 +560,62 @@ function clipCard(event) {
   return card;
 }
 
+function syncPreviewToggle() {
+  const image = els.processedPreview;
+  const canSwitch =
+    image.hasAttribute("src") &&
+    laneState.kind === "live" &&
+    state.job?.video?.is_live === true &&
+    Boolean(els.lanePreview.querySelector("iframe"));
+  if (!canSwitch) laneState.showSource = false;
+  els.laneStage.classList.toggle("show-source", canSwitch && laneState.showSource);
+  els.previewToggle.hidden = !canSwitch;
+  els.previewToggle.setAttribute("aria-pressed", String(canSwitch && laneState.showSource));
+  els.previewToggle.textContent = laneState.showSource
+    ? "Xem khung phân tích"
+    : "Xem nguồn trực tiếp";
+}
+
+function stopProcessedPreview() {
+  const image = els.processedPreview;
+  if (!image.hasAttribute("src")) return;
+  image.removeAttribute("src");
+  image.hidden = els.processedNote.hidden = true;
+  laneState.showSource = false;
+  syncPreviewToggle();
+  $("lanes-title").textContent = "Vẽ làn đường";
+  const video = els.lanePreview.querySelector("video");
+  if (video) video.play().catch(() => {});
+}
+
+els.previewToggle.addEventListener("click", () => {
+  laneState.showSource = !laneState.showSource;
+  syncPreviewToggle();
+});
+
+els.processedPreview.addEventListener("load", () => {
+  if (!els.processedPreview.hasAttribute("src") || !els.processedPreview.hidden) return;
+  els.lanePreview.querySelector("video")?.pause();
+  els.processedPreview.hidden = els.processedNote.hidden = false;
+  syncPreviewToggle();
+  $("lanes-title").textContent = "Đang theo dõi phương tiện";
+});
+els.processedPreview.addEventListener("error", stopProcessedPreview);
+
 function renderLive(job) {
-  if (job.metrics) renderStats(job.metrics);
+  if (job.status === "running" && job.preview_url) {
+    els.processedNote.textContent = job.video?.is_live
+      ? "Khung xanh lá: xe đang theo dõi. Khung đỏ: lượt đã được đánh dấu theo thời gian quan sát."
+      : "Khung xanh lá: xe đang theo dõi. Khung đỏ: xe tạm đánh dấu. Hệ thống kiểm tra lại hướng đi khi kết thúc từng lượt.";
+    if (els.processedPreview.getAttribute("src") !== job.preview_url) {
+      els.processedPreview.src = job.preview_url;
+    }
+  } else {
+    stopProcessedPreview();
+  }
+  if (job.metrics?.frames_processed != null) renderStats(job.metrics);
   if (Array.isArray(job.summary)) renderSummary(job.summary);
-  if (job.downloads && job.downloads.summary) {
+  if (job.status === "done" && job.downloads?.summary) {
     els.downloadSummary.href = job.downloads.summary;
     els.downloadSummary.hidden = false;
   }
@@ -564,7 +626,8 @@ function renderLive(job) {
     if (event.evidence && !event.clip) {
       const note = document.createElement("p");
       note.dataset.pending = event.id;
-      const status = event.evidence === "failed" ? "Lỗi lưu đoạn video" : "Đang ghi đoạn video";
+      const status = event.provisional ? "Tạm đánh dấu, đang theo dõi"
+        : event.evidence === "failed" ? "Lỗi lưu đoạn video" : "Đang ghi đoạn video";
       note.textContent = `#${event.track_id} · ${event.label} · ${status}`;
       els.clips.prepend(note);
       continue;
@@ -604,6 +667,7 @@ function renderLive(job) {
 
 function resetRun() {
   stopPolling();
+  stopProcessedPreview();
   state.activeJob = null;
   state.pollErrors = 0;
   state.job = null;
@@ -962,10 +1026,13 @@ function resetTrapezoid() {
 }
 
 function clearLanePreview() {
+  stopProcessedPreview();
   if (laneState.previewUrl) URL.revokeObjectURL(laneState.previewUrl);
   laneState.previewUrl = null;
   laneState.previewActive = false;
+  laneState.showSource = false;
   els.lanePreview.replaceChildren();
+  syncPreviewToggle();
   els.lanePlayerNote.hidden = true;
   if (els.laneStage) els.laneStage.style.aspectRatio = "";
 }
@@ -1196,6 +1263,7 @@ els.confirmLanes.addEventListener("click", confirmRun);
 els.resetTrapezoid.addEventListener("click", resetTrapezoid);
 
 els.laneStage.addEventListener("pointerdown", (event) => {
+  if (!els.processedPreview.hidden) return;
   const hit = nearestHandle(canvasPosition(event));
   if (!hit) return;
   event.preventDefault();
@@ -1206,6 +1274,7 @@ els.laneStage.addEventListener("pointerdown", (event) => {
 });
 
 els.laneStage.addEventListener("pointermove", (event) => {
+  if (!els.processedPreview.hidden) return;
   if (laneState.dragging) {
     if (!event.buttons) return endLaneDrag(event);
     moveHandle(laneState.dragging, canvasPosition(event));

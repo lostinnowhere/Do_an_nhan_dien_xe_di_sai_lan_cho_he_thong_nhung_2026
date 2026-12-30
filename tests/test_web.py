@@ -1,5 +1,7 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 from urllib.parse import urlsplit
 
 import cv2
@@ -19,6 +21,7 @@ from webapp.pipeline import (
     scale_lanes,
     validate_lanes,
 )
+from webapp.preview import Preview
 
 
 def _write_video(path, size=(320, 180), frames=12):
@@ -47,6 +50,25 @@ def client(settings):
     app = create_app(settings, start_worker=False)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def preview_ready(monkeypatch):
+    ready = Event()
+    render = Preview._render
+
+    def run(preview):
+        publish = preview.on_frame
+
+        def on_frame(jpeg):
+            publish(jpeg)
+            ready.set()
+
+        preview.on_frame = on_frame
+        render(preview)
+
+    monkeypatch.setattr(Preview, "_render", run)
+    return ready
 
 
 def _dummy_runner(job_dir, job, _settings):
@@ -164,11 +186,12 @@ def test_youtube_player_stays_interactive_behind_lane_canvas(client):
         browser.close()
 
 
-@pytest.mark.parametrize("recording, badge", [
-    ("https://www.youtube.com/watch?v=FEWR7aFXfp4", "BẢN GHI"),
-    (None, "NGOẠI TUYẾN"),
+@pytest.mark.parametrize("recording, badge, live", [
+    ("https://www.youtube.com/watch?v=FEWR7aFXfp4", "BẢN GHI", False),
+    (None, "NGOẠI TUYẾN", False),
+    (None, "ĐANG PHÁT TRỰC TIẾP", True),
 ])
-def test_offline_youtube_source_can_be_selected_and_processed(client, recording, badge):
+def test_youtube_source_shows_annotated_preview(client, recording, badge, live):
     playwright = pytest.importorskip("playwright.sync_api")
     source = {
         "label": "Camera giám sát đường phố Nha Trang",
@@ -177,11 +200,14 @@ def test_offline_youtube_source_can_be_selected_and_processed(client, recording,
     job = {
         "id": "offlinejob01",
         "source": "camera",
-        "status": "done",
-        "video": {"is_live": False, "width": 640, "height": 360},
-        "metrics": {"frames_processed": 12, "tracks": 0, "violation_events": 0},
+        "status": "running",
+        "preview_url": "/api/jobs/offlinejob01/preview.mjpg",
+        "downloads": {"summary": "/api/jobs/offlinejob01/summary.csv"},
+        "video": {"is_live": live, "width": 640, "height": 360},
+        "metrics": {"frames_processed": 12, "tracks": 1, "violation_events": 1, "clips": 0,
+                    "decoded_fps": 30 if live else None, "preview_fps": 29.8},
         "summary": [],
-        "events": [],
+        "events": [{"id": "track1", "track_id": 1, "label": "Ô tô", "provisional": not live, "evidence": "pending"}],
     }
 
     def serve(route):
@@ -196,13 +222,17 @@ def test_offline_youtube_source_can_be_selected_and_processed(client, recording,
             return route.fulfill(json={"sources": [source]})
         if url.path == "/api/live-status":
             return route.fulfill(json={
-                "live": False,
+                "live": live,
                 "available_recording_url": recording,
             })
         if url.path == "/api/jobs" and route.request.method == "POST":
             return route.fulfill(json=job)
         if url.path == "/api/jobs/offlinejob01":
             return route.fulfill(json=job)
+        if url.path == job["preview_url"]:
+            ok, jpeg = cv2.imencode(".jpg", np.zeros((360, 640, 3), np.uint8))
+            assert ok
+            return route.fulfill(content_type="image/jpeg", body=jpeg.tobytes())
         response = client.get(url.path)
         route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
 
@@ -226,7 +256,33 @@ def test_offline_youtube_source_can_be_selected_and_processed(client, recording,
         assert "https://youtu.be/FEWR7aFXfp4" in body
         assert '"allowed_classes":["bus"]' in body
         assert 'name="max_frames"' in body
-        assert "\r\n\r\n25" in body or "\n\n25" in body
+        limit = "0" if live else "25"
+        assert f"\r\n\r\n{limit}" in body or f"\n\n{limit}" in body
+        preview = page.locator("#processed-preview")
+        playwright.expect(preview).to_be_visible()
+        playwright.expect(page.locator("#clips")).to_contain_text("Đang ghi" if live else "Tạm đánh dấu")
+        assert page.locator("#download-summary").is_hidden()
+        assert page.locator(".source-panel").is_hidden()
+        assert page.locator("#lane-canvas").is_hidden()
+        toggle = page.locator("#preview-toggle")
+        if live:
+            playwright.expect(page.locator("#processed-note")).to_contain_text("thời gian quan sát")
+            playwright.expect(page.locator("#summary-stats")).to_contain_text("Hiển thị 29,8 FPS")
+            playwright.expect(toggle).to_be_visible()
+            toggle.click()
+            playwright.expect(preview).to_be_hidden()
+            assert page.locator("#lane-preview iframe").is_visible()
+            playwright.expect(toggle).to_have_text("Xem khung phân tích")
+            toggle.click()
+            playwright.expect(preview).to_be_visible()
+            playwright.expect(toggle).to_have_text("Xem nguồn trực tiếp")
+        else:
+            assert toggle.is_hidden()
+        job.update(status="done", events=[], metrics={"frames_processed": 25, "violation_events": 0, "clips": 0})
+        playwright.expect(page.locator("#download-summary")).to_be_visible()
+        assert preview.is_hidden() and preview.get_attribute("src") is None
+        assert page.locator("#clips [data-pending]").count() == 0
+        assert page.locator("#lane-preview iframe").is_visible()
         browser.close()
 
 
@@ -476,6 +532,196 @@ def test_clip_and_thumb_served_while_job_running(settings, tmp_path):
         # File chưa ghi xong thì 404, không phải 409.
         missing = client.get(f"/api/jobs/{job_id}/clips/id_9_car_wrong_lane_event1.mp4")
         assert missing.status_code == 404
+
+
+@pytest.mark.parametrize("recording", [False, True])
+def test_recorded_results_visible_before_eof(settings, tmp_path, monkeypatch, recording, preview_ready):
+    """Pause the actual worker mid-file so the API cannot accidentally return final results."""
+    video = tmp_path / "input.mp4"
+    _write_video(video, frames=15)
+    lanes = [
+        {"name": "lane_1", "points": [[160, 0], [319, 0], [319, 179], [160, 179]]},
+        {"name": "lane_2", "points": [[0, 0], [159, 0], [159, 179], [0, 179]]},
+    ]
+    reached, resume = Event(), Event()
+    before_end = []
+
+    class Tracker:
+        def __init__(self, *args):
+            self.info = {"device": "cpu"}
+
+        def __call__(self, image, frame, epoch, pts):
+            if frame == 4:
+                reached.set()
+                assert resume.wait(10)
+            if frame in (8, 10):
+                before_end.append(app.state.manager.get(job_id))
+            if frame in (4, 9):
+                return [], {}
+            # The second sequence qualifies at frame 7, then reverses direction.
+            y = 140 if frame == 8 else 140 - (frame - 1) * 8
+            return [{
+                "frame": frame, "pts_sec": pts, "source_epoch": epoch, "track_id": 1,
+                "class_name": "car", "confidence": .9, "bottom_x": 200, "bottom_y": y,
+                "center_x": 200, "center_y": y - 10, "x1": 180, "x2": 220, "y1": y - 20, "y2": y,
+            }], {}
+
+    monkeypatch.setattr("webapp.pipeline.Tracker", Tracker)
+    monkeypatch.setattr("webapp.pipeline.pick_device", lambda _: "cpu")
+    monkeypatch.setattr("webapp.pipeline.check_live_status", lambda *a, **kw: {"live": False})
+    monkeypatch.setattr("webapp.pipeline.resolve_media_source", lambda _: str(video))
+    app = create_app(settings, start_worker=False)
+    with TestClient(app) as client, ThreadPoolExecutor(1) as pool:
+        data = {"lanes_json": json.dumps(lanes), "lanes_width": 320, "lanes_height": 180,
+                "min_frames": 3, "max_frames": 12}
+        files = None
+        if recording:
+            data["source"] = "https://youtu.be/example"
+        else:
+            files = {"video": ("input.mp4", video.read_bytes(), "video/mp4")}
+        created = client.post("/api/jobs", data=data, files=files)
+        assert created.status_code == 202, created.text
+        job_id = created.json()["id"]
+        url = f"/api/jobs/{job_id}"
+        worker = pool.submit(app.state.manager._run, job_id)
+        try:
+            assert reached.wait(5), client.get(url).json()
+            assert preview_ready.wait(3)
+            job = client.get(url).json()
+            assert job["status"] == "running"
+            assert job["video"]["is_live"] is False
+            assert job["metrics"]["frames_processed"] == 3
+            assert job["metrics"]["end_to_end_fps"] > 0
+            assert job["events"][0]["evidence"] == "pending"
+            assert job["events"][0]["provisional"]
+            assert job["preview_url"] == url + "/preview.mjpg"
+            assert job["summary"][0]["violation_frames"] == 3
+            assert client.get(url + "/summary.csv").status_code == 409
+            assert client.get("/api/jobs/000000000000/preview.mjpg").status_code == 404
+            owner, jpeg = app.state.manager.preview
+            assert owner == job_id
+            image = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+            assert image.shape[:2] == (180, 320) and image.std() > 1
+        finally:
+            resume.set()
+        worker.result(timeout=15)
+        final = client.get(url).json()
+        assert final["status"] == "done", final["error"]
+        assert [j["metrics"]["violation_events"] for j in before_end] == [2, 1]
+        assert final["metrics"]["frames_processed"] == 12
+        assert final["metrics"]["violation_events"] == final["metrics"]["clips"] == 2
+        assert final["metrics"]["dropped_inference_total"] == 0
+        assert final["summary"][0]["violation_runs"] == 2
+        assert [(e["first_frame"], e["last_frame"], e["encoded"]) for e in final["events"]] == [
+            (1, 3, 3), (10, 12, 3),
+        ]
+        assert [e["event"] for e in final["events"]] == [1, 2]
+        assert all(client.get(e["clip_url"]).status_code == 200 for e in final["events"])
+        assert app.state.manager.preview is None
+        assert client.get(url + "/preview.mjpg").status_code == 404
+        assert client.get(url + "/summary.csv").status_code == 200
+        detail = pd.read_csv(settings.runs_dir / job_id / "traffic_violations_detail.csv")
+        assert detail.frame.tolist() == [1, 2, 3, 10, 11, 12]
+
+
+def test_stop_sample_with_overlapping_vehicles(settings, monkeypatch):
+    """Keep the completed clip and discard the other vehicle's unfinished sequence."""
+    class Tracker:
+        def __init__(self, *args):
+            self.info = {"device": "cpu"}
+
+        def __call__(self, image, frame, epoch, pts):
+            if frame == 5:
+                running = client.get(url).json()
+                assert running["metrics"]["violation_events"] == 2
+                assert [e["provisional"] for e in running["events"]] == [False, True]
+                assert client.post(url + "/cancel").status_code == 202
+            y = 340 - 12 * frame
+            return [
+                {"frame": frame, "track_id": track, "class_name": cls, "bottom_x": x, "bottom_y": y,
+                 "x1": x - 10, "x2": x + 10, "y1": y - 20, "y2": y}
+                for track, cls, x in [(1, "car", 465), (2, "motorbike", 390)]
+                if track == 2 or frame <= 3
+            ], {}
+
+    monkeypatch.setattr("webapp.pipeline.Tracker", Tracker)
+    monkeypatch.setattr("webapp.pipeline.pick_device", lambda _: "cpu")
+    app = create_app(settings, start_worker=False)
+    with TestClient(app) as client:
+        job = client.post("/api/jobs/sample", data={"min_frames": 3, "max_frames": 10}).json()
+        url = f"/api/jobs/{job['id']}"
+        app.state.manager._run(job["id"])
+        stopped = client.get(url).json()
+        assert stopped["status"] == "cancelled", stopped["error"]
+        assert "preview_url" not in stopped and app.state.manager.preview is None
+        assert stopped["metrics"]["violation_events"] == stopped["metrics"]["clips"] == 1
+        event, = stopped["events"]
+        assert event["track_id"] == 1 and event["encoded"] == 3
+        assert client.get(event["clip_url"]).status_code == 200
+        assert client.get(event["thumbnail_url"]).status_code == 200
+        root = settings.runs_dir / job["id"]
+        assert list(root.rglob("*.jpg")) == [root / "thumbs" / event["thumbnail"]]
+        assert {p.name for p in root.rglob("*.mp4")} == {"input.mp4", event["clip"]}
+
+
+def test_stream_preview_visible_before_job_finishes(settings, monkeypatch, preview_ready):
+    from webapp.capture import LiveCapture, Packet
+
+    reached, resume = Event(), Event()
+    images = [np.zeros((100, 100, 3), np.uint8) for _ in range(5)]
+    lanes = [{"name": f"lane_{i}", "points": [[x, 0], [x+49, 0], [x+49, 99], [x, 99]]}
+             for i, x in [(1, 50), (2, 0)]]
+
+    def packets(capture, check_stop):
+        capture.info.update(width=100, height=100, fps=5, is_live=True)
+        for index, image in enumerate(images):
+            if index == 3:
+                reached.set()
+                assert resume.wait(5)
+            check_stop()
+            capture.decoded += 1
+            yield Packet(index+1, 0, index / 5, 0, image)
+
+    class Tracker:
+        def __init__(self, *args):
+            self.info = {"device": "cpu"}
+
+        def __call__(self, image, frame, epoch, pts):
+            return [{"frame": frame, "pts_sec": pts, "track_id": 1, "class_name": "car",
+                     "bottom_x": 70, "bottom_y": 90-frame*8, "x1": 60, "y1": 50, "x2": 80, "y2": 70}], {}
+
+    monkeypatch.setattr(LiveCapture, "_read", lambda capture: None)
+    monkeypatch.setattr(LiveCapture, "packets", packets)
+    monkeypatch.setattr("webapp.main.probe_video", lambda _: {"width": 100, "height": 100, "fps": 5, "frame_count": 0})
+    monkeypatch.setattr("webapp.pipeline.pick_device", lambda _: "cpu")
+    monkeypatch.setattr("webapp.live.Tracker", Tracker)
+    app = create_app(settings, start_worker=False)
+    with TestClient(app) as client, ThreadPoolExecutor(1) as pool:
+        job = client.post("/api/jobs", data={
+            "source": "rtsp://example.invalid/camera", "lanes_json": json.dumps(lanes),
+            "lanes_width": 100, "lanes_height": 100,
+        }).json()
+        url = f"/api/jobs/{job['id']}"
+        worker = pool.submit(app.state.manager._run, job["id"])
+        try:
+            assert reached.wait(5)
+            assert preview_ready.wait(3)
+            running = client.get(url).json()
+            assert running["status"] == "running" and running["video"]["is_live"]
+            assert running["preview_url"] == url + "/preview.mjpg"
+            assert running["metrics"]["frames_processed"] == 3
+            assert running["events"][0]["evidence"] == "pending"
+            assert app.state.manager.preview[0] == job["id"]
+            assert client.post(url + "/cancel").status_code == 202
+        finally:
+            resume.set()
+        worker.result(timeout=5)
+        stopped = client.get(url).json()
+        assert stopped["status"] == "cancelled"
+        assert stopped["metrics"]["clips"] == 1
+        assert app.state.manager.preview is None
+        assert client.get(url + "/preview.mjpg").status_code == 404
+        assert not any(image.any() for image in images)
 
 
 def test_job_response_has_no_absolute_paths(client):

@@ -16,17 +16,18 @@ from .capture import LiveCapture
 from .config import Settings
 from .inference import Tracker, lane_roi
 from .pipeline import (
-    direction_threshold,
     PipelineError,
     _annotate_frame,
     _atomic_json,
     _safe_stem,
+    direction_threshold,
     lane_for_point,
     prepare_lanes,
     scale_lanes,
     violation_label,
     write_progress,
 )
+from .preview import Preview
 from .sources import select_live_format
 
 
@@ -223,18 +224,19 @@ def youtube_lane_format(source, lanes, reference, imgsz, padding):
 
 def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_padding,
              min_frames, max_frames, check_stop, paced=False, lane_reference=None, class_vote=False,
+             on_preview=None, cpu_threads=None,
              evidence_cache_sec=Settings.evidence_cache_sec, evidence_cache_mib=Settings.evidence_cache_mib):
     """Không mở camera lần hai; tệp CSV được ghi dần, siêu dữ liệu giữ 200 lượt gần nhất."""
     for folder in ("clips", "thumbs"):
         (root / folder).mkdir(exist_ok=True)
     youtube_format = None
+    roi_padding = .05 if roi_padding is None else roi_padding
     if lane_reference:
-        roi_padding = .05 if roi_padding is None else roi_padding
         youtube_format = youtube_lane_format(source, lanes, lane_reference, imgsz, roi_padding)
         check_stop()
         lanes = scale_lanes(lanes, *lane_reference, youtube_format["width"], youtube_format["height"])
         _atomic_json(root / "lanes.json", lanes)
-    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding, class_vote)
+    tracker = Tracker(weights, device, conf, imgsz, lanes, roi_padding, class_vote, cpu_threads)
     events, tasks = deque(maxlen=200), deque()
     elapsed_ms = Counter()
     times, ages = deque(maxlen=512), deque(maxlen=2048)
@@ -247,7 +249,8 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
     with (root / "vehicle_positions_by_frame.csv").open("w", newline="") as positions, \
             (root / "traffic_violations_summary.csv").open("w", newline="") as summary, \
             (root / "traffic_violations_detail.csv").open("w", newline="") as detail, \
-            ThreadPoolExecutor(max_workers=1, thread_name_prefix="lane-clip") as pool:
+            ThreadPoolExecutor(max_workers=1, thread_name_prefix="lane-clip") as pool, \
+            Preview(prepare_lanes(lanes), on_preview) as preview:
         columns = ["frame", "pts_sec", "source_epoch", "track_id", "class_name", "confidence",
                    "x1", "y1", "x2", "y2", "center_x", "center_y", "bottom_x", "bottom_y", "lane_name"]
         if class_vote:
@@ -319,7 +322,8 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                          evidence_cache_bytes=cache.nbytes, evidence_cache_frames=len(cache.history),
                          queue_depth=capture.frames.qsize(), source_epoch=capture.epoch,
                          reconnects=capture.reconnects, violation_events=rules.confirmed, clips=saved,
-                         failed_clips=failures)
+                          failed_clips=failures)
+            stats.update(preview.metrics())
             overview = [
                 {**event, "violation_frames": event["frames"], "violation_runs": 1, "lanes_used": event["lane"]}
                 for event in events
@@ -349,6 +353,8 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                     previous = (rules.confirmed, saved, failures)
                     collect()
                     rules.update(packet, rows)
+                    marked = {key for key, state in rules.active.items() if state["event"]}
+                    preview.update(packet.image, rows, marked)
                     writer.writerows(rows)
                     count += 1
                     detections += len(rows)
@@ -357,7 +363,7 @@ def run_live(root: Path, source, lanes, *, weights, device, conf, imgsz, roi_pad
                     times.append(now)
                     while times[0] < now - 5:
                         times.popleft()
-                    if now - last_report >= 1 or previous != (rules.confirmed, saved, failures):
+                    if count == 1 or now - last_report >= 1 or previous != (rules.confirmed, saved, failures):
                         report()
                     if max_frames and count >= max_frames:
                         break

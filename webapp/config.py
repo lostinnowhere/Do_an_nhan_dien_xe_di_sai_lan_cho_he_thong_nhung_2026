@@ -39,11 +39,12 @@ class Settings:
     camera_source: str = ""
     sources_file: Path | None = None
     live_timeout: int = 25
-    roi_padding: float | None = None
+    roi_padding: float = 0.05
     input_width: int | None = None
     evidence_cache_sec: int = 60
     evidence_cache_mib: int = 12288
     class_vote: bool = False
+    cpu_threads: int | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -66,8 +67,8 @@ class Settings:
             conf=min(0.99, max(0.01, _env_float("WEB_CONF", 0.20))),
             imgsz=max(320, _env_int("WEB_IMGSZ", 640)),
             input_width=_env_int("WEB_INPUT_WIDTH", 0) or None,
-            roi_padding=(_env_float("WEB_ROI_PADDING", -1)
-                         if os.environ.get("WEB_ROI_PADDING") else None),
+            roi_padding=(_env_float("WEB_ROI_PADDING", 0.05)
+                         if os.environ.get("WEB_ROI_PADDING") else 0.05),
             device=os.environ.get("WEB_DEVICE", "auto"),
             lane_reference_width=max(1, _env_int("WEB_LANE_REF_WIDTH", 640)),
             lane_reference_height=max(1, _env_int("WEB_LANE_REF_HEIGHT", 360)),
@@ -77,6 +78,7 @@ class Settings:
             ).resolve(),
             live_timeout=max(5, _env_int("WEB_LIVE_TIMEOUT", 25)),
             class_vote=os.environ.get("WEB_CLASS_VOTE") == "1",
+            cpu_threads=min(64, max(0, _env_int("WEB_CPU_THREADS", 0))) or None,
             evidence_cache_sec=max(1, _env_int("WEB_EVIDENCE_CACHE_SEC", cls.evidence_cache_sec)),
             evidence_cache_mib=max(1, _env_int("WEB_EVIDENCE_CACHE_MIB", cls.evidence_cache_mib)),
         )
