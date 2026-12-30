@@ -185,6 +185,7 @@
     <a href="#chuong-3">Ch. 3 · Xử lý ảnh và máy học</a>
     <a href="#chuong-4">Ch. 4 · Học sâu</a>
     <a href="#chuong-6">Ch. 6 · Dữ liệu IoT</a>
+    <a href="#quy-trinh-finetune">Quy trình tinh chỉnh YOLO</a>
     <a href="#gia-lap">Giả lập phần cứng · QEMU</a>
     <a href="#thuat-ngu">Thuật ngữ · F1, mAP, MAPE…</a>
   </nav>
@@ -368,6 +369,50 @@
       <summary>MAPE là gì? Loại xe nào cho thấy hạn chế rõ nhất?</summary>
       <p>MAPE là sai số phần trăm tuyệt đối trung bình. Với mỗi loại, lấy chênh lệch tuyệt đối giữa tổng số khung bao dự đoán và số nhãn, chia cho số nhãn rồi lấy trung bình sáu loại. Phép đếm riêng của lần 1 ở ngưỡng 0,25 ghi nhận <strong>0 dự đoán xe tải trên 56 nhãn xe tải</strong>, tức sai số đếm loại này là 100%. Đây là số khung bao trên ảnh, không phải số xe riêng biệt qua camera.</p>
       <p>Một số bản ghi PyTorch cũ chênh lệch giữa hai cách đếm. Khi giải thích, dùng đúng bảng của từng phép đo và nêu giới hạn này.</p>
+    </details>
+  </section>
+  <section id="quy-trinh-finetune">
+    <h2>Quy trình tinh chỉnh YOLO</h2>
+    <p class="guide">Nắm thứ tự các bước từ dữ liệu gắn nhãn đến khi đưa mô hình vào ứng dụng; phần này chỉ mô tả quy trình, không đi vào số đo cụ thể.</p>
+    <details>
+      <summary>Quy trình tinh chỉnh YOLO gồm những bước nào?</summary>
+      <p>Quy trình gồm các bước chính: xác định loại xe cần phát hiện; chuẩn bị ảnh và nhãn khung bao; chia tập dữ liệu; khởi tạo từ trọng số YOLO đã học sẵn; huấn luyện trên tập huấn luyện; theo dõi kết quả trên tập xác thực để chọn checkpoint; đánh giá lần cuối trên tập kiểm thử độc lập; sau đó xuất mô hình và kiểm tra tích hợp vào ứng dụng.</p>
+      <p>Điểm quan trọng là tách bước chọn mô hình khỏi bước báo cáo. Tập xác thực dùng để so sánh phương án, còn tập kiểm thử chỉ dùng để đo kết quả sau cùng.</p>
+    </details>
+    <details>
+      <summary>Ví dụ: tải bộ ảnh giao thông và huấn luyện lại YOLO cho sáu loại xe</summary>
+      <p><strong>Ví dụ thực hiện:</strong> tải một bộ ảnh giao thông có sẵn nhãn về máy, kiểm tra chất lượng ảnh và nhãn, rồi lọc lại dữ liệu để chỉ còn sáu loại phương tiện cần phát hiện: xe đạp, xe máy, ô tô, xe van, xe buýt và xe tải. Các ảnh có nhãn loại khác hoặc không thuộc phạm vi được loại bỏ để mô hình không học nhầm lớp. Sau đó dùng YOLO11n đã học sẵn làm điểm bắt đầu và huấn luyện lại trên bộ ảnh giao thông đã lọc.</p>
+      <p>Để tìm kết quả tốt hơn, thử nghiệm qua vài đợt: đợt sau tăng số lượng ảnh và tăng số vòng lặp học so với đợt trước, đồng thời giữ nguyên tập xác thực để so sánh công bằng. Sau mỗi đợt, xem kết quả phát hiện chung và từng loại xe; nếu thêm ảnh hoặc thêm vòng học làm kết quả xác thực xấu đi thì dừng và giữ checkpoint tốt nhất. Kết quả cuối cùng chỉ báo cáo trên tập kiểm thử độc lập.</p>
+    </details>
+    <details>
+      <summary>Chuẩn bị dữ liệu và nhãn cho YOLO như thế nào?</summary>
+      <p>Mỗi ảnh cần có tệp nhãn tương ứng, mỗi dòng ghi một đối tượng gồm mã lớp và bốn tọa độ khung bao đã chuẩn hóa theo kích thước ảnh. Cần kiểm tra tên lớp thống nhất giữa bộ dữ liệu và tệp cấu hình, loại ảnh hỏng hoặc nhãn vượt khung hình, và phát hiện ảnh trùng lặp giữa các tập.</p>
+      <p>Chia tập theo ảnh để một ảnh chỉ nằm trọn trong một tập. Nếu ảnh gần giống nhau nằm ở cả tập huấn luyện và tập kiểm thử, kết quả đánh giá có thể lạc quan hơn thực tế. Tệp cấu hình dữ liệu khai báo đường dẫn các tập, danh sách tên lớp và số lớp của mô hình.</p>
+    </details>
+    <details>
+      <summary>Vì sao tinh chỉnh từ trọng số có sẵn thay vì huấn luyện từ đầu?</summary>
+      <p>Trọng số YOLO học sẵn trên bộ dữ liệu lớn đã nắm các đặc trưng ảnh cơ bản như cạnh, hình dạng và bố cục đối tượng. Tinh chỉnh tiếp trên dữ liệu xe giao thông giúp mô hình thích nghi với loại xe của bài toán mà không phải học lại mọi thứ từ đầu.</p>
+      <p>Cách này thường cần ít dữ liệu và thời gian hơn, đồng thời giữ nguyên kiến trúc YOLO11n. Huấn luyện từ đầu chỉ hợp lý khi dữ liệu đủ lớn hoặc bài toán khác hẳn miền ảnh ban đầu.</p>
+    </details>
+    <details>
+      <summary>Một phiên huấn luyện YOLO được cấu hình và theo dõi ra sao?</summary>
+      <p>Cấu hình huấn luyện gồm kích thước ảnh đầu vào, số vòng học, kích thước lô, bộ tối ưu, tốc độ học, thiết bị tính toán và các phép tăng cường dữ liệu như lật, đổi độ sáng hoặc cắt ảnh. Các tham số này ảnh hưởng đến tốc độ học, mức ổn định và khả năng tổng quát hóa.</p>
+      <p>Trong lúc học, theo dõi hàm mất mát trên tập huấn luyện và tập xác thực cùng các chỉ số phát hiện như Precision, Recall, F1 và mAP. Nếu mất mát huấn luyện tiếp tục giảm nhưng kết quả xác thực xấu đi, mô hình có dấu hiệu quá khớp; cần xem lại dữ liệu, tăng cường hoặc giảm thời gian học.</p>
+    </details>
+    <details>
+      <summary>Chọn checkpoint nào sau khi huấn luyện?</summary>
+      <p>Không mặc định lấy trọng số ở vòng học cuối. Nên chọn checkpoint có kết quả tốt nhất trên tập xác thực theo chỉ số phù hợp với mục tiêu, thường là mAP kết hợp F1 và kiểm tra thêm từng loại xe. Vòng cuối có thể đã quá khớp dù hàm mất mát huấn luyện vẫn giảm.</p>
+      <p>Nên giữ lại cả bảng theo dõi theo từng vòng và cấu hình đã dùng để có thể giải thích vì sao chọn một mô hình. Nếu thay đổi hậu xử lý hoặc ngưỡng tin cậy, phải đánh giá lại trên cùng điều kiện để so sánh công bằng.</p>
+    </details>
+    <details>
+      <summary>Đánh giá mô hình sau tinh chỉnh cần làm gì?</summary>
+      <p>Dùng tập kiểm thử độc lập chưa tham gia chọn checkpoint. Chốt trước cách ghép khung dự đoán với nhãn chuẩn, ngưỡng IoU, ngưỡng tin cậy và cách tổng hợp theo từng loại xe. Báo cáo cả mAP, F1, Precision, Recall và sai số đếm nếu bài toán quan tâm đến số lượng xe.</p>
+      <p>Không nên sửa mô hình liên tục dựa trên điểm của tập kiểm thử, vì như vậy tập này không còn độc lập. Khi cần thử nhiều phương án, dùng tập xác thực để chọn rồi mới chốt một lần trên tập kiểm thử.</p>
+    </details>
+    <details>
+      <summary>Sau khi chọn mô hình thì đưa vào ứng dụng thế nào?</summary>
+      <p>Lưu trọng số tốt nhất, ghi lại cấu hình huấn luyện và phiên bản dữ liệu. Nếu triển khai bằng ONNX hoặc thiết bị nhúng, cần xuất mô hình đúng kích thước đầu vào, kiểm tra bước tiền xử lý ảnh, phép đổi kích thước và cách quy đổi tọa độ khung bao về ảnh gốc.</p>
+      <p>Kiểm tra lại đầu ra giữa mô hình gốc và mô hình đã xuất trên cùng ảnh mẫu, sau đó thử trên video thực tế với ROI, ByteTrack và quy tắc sai làn. Cần phân biệt: tinh chỉnh YOLO chỉ cải thiện phát hiện và phân loại xe; quyết định xe đi sai làn vẫn do phần mềm theo dõi và xét làn đảm nhiệm.</p>
     </details>
   </section>
   <section id="roi">
