@@ -25,12 +25,12 @@
 <text x="875" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">phương tiện</text>
 <text x="875" y="279" font-size="22" text-anchor="middle" fill="#0369a1">(ByteTrack)</text></g>
 <path d="M1005 220h31m-10 -10l10 10 -10 10" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<g aria-label="4. Đối chiếu, gắn cờ nghi vấn"><title>4. Đối chiếu, gắn cờ nghi vấn</title>
+<g aria-label="4. Thuật toán phát hiện lỗi"><title>4. Thuật toán phát hiện lỗi</title>
 <rect x="1046" y="105" width="254" height="230" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="1142" y="74" width="62" height="62" fill="#0369a1"/>
 <text x="1173" y="116" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">4</text>
-<text x="1173" y="193" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Đối chiếu, gắn</text>
-<text x="1173" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">cờ nghi vấn</text>
+<text x="1173" y="193" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">Thuật toán</text>
+<text x="1173" y="233" font-size="28" font-weight="bold" text-anchor="middle" fill="#334155">phát hiện lỗi</text>
 <text x="1173" y="279" font-size="22" text-anchor="middle" fill="#0369a1">Theo loại xe và làn</text></g>
 <path d="M1309 220h31m-10 -10l10 10 -10 10" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g aria-label="5. Xuất kết quả"><title>5. Xuất kết quả</title>

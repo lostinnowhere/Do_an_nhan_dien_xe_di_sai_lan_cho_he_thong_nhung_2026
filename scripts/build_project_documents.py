@@ -46,7 +46,7 @@ STEPS = (
     "Xác định làn đường",
     "Xác định và phân loại phương tiện (YOLO11n)",
     "Theo dõi phương tiện (ByteTrack)",
-    "Đối chiếu, gắn cờ nghi vấn",
+    "Thuật toán phát hiện lỗi",
     "Xuất kết quả",
 )
 FLOW_DESCRIPTION = " → ".join(STEPS)
@@ -75,7 +75,7 @@ def workflow_svg(*, vertical: bool) -> str:
         (250, 2, "Hiệu chỉnh thủ công"),
         (392, 3, ""),
         (242, 2, ""),
-        (254, 3, "Theo loại xe và làn"),
+        (254, 2, "Theo loại xe và làn"),
         (238, 3, "Video và bảng CSV"),
     )
     x, y = (22, 30) if vertical else (12, 105)

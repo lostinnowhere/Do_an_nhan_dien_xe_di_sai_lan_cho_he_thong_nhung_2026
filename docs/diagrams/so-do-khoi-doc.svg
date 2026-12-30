@@ -22,11 +22,11 @@
 <text x="150" y="591" font-size="30" font-weight="bold" text-anchor="start" fill="#334155">Theo dõi phương tiện</text>
 <text x="150" y="637" font-size="26" text-anchor="start" fill="#0369a1">(ByteTrack)</text></g>
 <path d="M400 690v49m-12 -12l12 12 12 -12" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<g aria-label="4. Đối chiếu, gắn cờ nghi vấn"><title>4. Đối chiếu, gắn cờ nghi vấn</title>
+<g aria-label="4. Thuật toán phát hiện lỗi"><title>4. Thuật toán phát hiện lỗi</title>
 <rect x="22" y="762" width="756" height="164" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
 <rect x="58" y="813" width="62" height="62" fill="#0369a1"/>
 <text x="89" y="855" font-weight="bold" font-size="32" text-anchor="middle" fill="#ffffff">4</text>
-<text x="150" y="835" font-size="30" font-weight="bold" text-anchor="start" fill="#334155">Đối chiếu, gắn cờ nghi vấn</text>
+<text x="150" y="835" font-size="30" font-weight="bold" text-anchor="start" fill="#334155">Thuật toán phát hiện lỗi</text>
 <text x="150" y="881" font-size="26" text-anchor="start" fill="#0369a1">Theo loại xe và làn</text></g>
 <path d="M400 934v49m-12 -12l12 12 12 -12" stroke="#0369a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <g aria-label="5. Xuất kết quả"><title>5. Xuất kết quả</title>
